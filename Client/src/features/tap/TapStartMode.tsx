@@ -2,25 +2,19 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  Calendar,
   CheckCircle2,
-  Cpu,
   ExternalLink,
-  MapPin,
-  Radio,
-  Wrench,
 } from "lucide-react";
-import { formatLocalDate, formatLocalDateTime, isDateOverdue } from "@/lib/date";
+import { formatLocalDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
-  AssetStatusBadge,
   Badge,
-  RfidChip,
   ScannerChip,
   SeverityBadge,
 } from "@/components/ui/Badge";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import type { TapPayload, TapTicketSummary } from "@/types/tap";
+import { DeviceDetailsCard } from "./DeviceDetailsCard";
 
 export function TapStartMode({
   payload,
@@ -176,133 +170,7 @@ export function TapStartMode({
           </div>
         </div>
       ) : asset ? (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-[#2E5D4B]" />
-                  <h3 className="text-base font-bold text-[#0F172A]">
-                    {asset.name}
-                  </h3>
-                </div>
-                <p className="mt-0.5 text-xs text-[#6B7280]">
-                  {asset.model}
-                  {asset.serial_no ? ` · SN ${asset.serial_no}` : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <AssetStatusBadge status={asset.status} />
-                <RfidChip uid={asset.rfid_uid} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#F8F6F3] p-3 text-xs border border-[#E5E7EB]">
-              <div>
-                <span className="text-[#6B7280] block">Location</span>
-                <span className="font-medium text-[#0F172A] flex items-center gap-1 mt-0.5">
-                  <MapPin className="h-3 w-3 text-[#2E5D4B]" />
-                  {asset.location}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#6B7280] block">Criticality</span>
-                <span className="font-mono font-semibold text-[#0F172A] mt-0.5 block">
-                  Tier {asset.criticality} / 5
-                </span>
-              </div>
-              <div>
-                <span className="text-[#6B7280] block">Warranty</span>
-                <span className="font-medium text-[#0F172A] mt-0.5 block">
-                  {formatLocalDate(asset.warranty_expiry)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#6B7280] block">Next Service</span>
-                <span
-                  className={cn(
-                    "font-medium mt-0.5 block",
-                    isDateOverdue(asset.next_service_due)
-                      ? "text-[#D99A45] font-semibold"
-                      : "text-[#0F172A]",
-                  )}
-                >
-                  {formatLocalDate(asset.next_service_due)}
-                </span>
-              </div>
-            </div>
-
-            {asset.specs && Object.keys(asset.specs).length > 0 && (
-              <div>
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                  Technical Specifications
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(asset.specs).map(([k, v]) => (
-                    <div
-                      key={k}
-                      className="rounded-lg border border-[#E5E7EB] bg-[#F8F6F3]/60 px-2.5 py-1.5 text-xs"
-                    >
-                      <span className="text-[#6B7280]">{k}: </span>
-                      <span className="font-medium text-[#0F172A]">{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-                Recent Incidents &amp; Maintenance
-              </p>
-              <Link
-                to={`/tech/devices/${asset.rfid_uid}`}
-                onClick={onNavigateAway}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2E5D4B] hover:underline"
-              >
-                Full History
-                <ExternalLink className="h-3 w-3" />
-              </Link>
-            </div>
-            {asset.recent_incidents.length === 0 &&
-            asset.recent_maintenance.length === 0 ? (
-              <p className="text-xs text-[#6B7280]">
-                No prior incidents or maintenance records.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {asset.recent_incidents.slice(0, 3).map((inc) => (
-                  <div
-                    key={inc.id}
-                    className="rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-2.5 text-xs"
-                  >
-                    <p className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                      <Radio className="h-3 w-3 text-[#D99A45]" />
-                      {inc.summary}
-                    </p>
-                    <p className="mt-0.5 text-[#6B7280]">{inc.resolution}</p>
-                  </div>
-                ))}
-                {asset.recent_maintenance.slice(0, 3).map((log) => (
-                  <div
-                    key={log.id}
-                    className="rounded-xl border border-[#E5E7EB] bg-white p-2.5 text-xs"
-                  >
-                    <p className="font-semibold text-[#2E5D4B] flex items-center gap-1.5 capitalize">
-                      <Wrench className="h-3 w-3" />
-                      {log.type} Maintenance ·{" "}
-                      <Calendar className="h-3 w-3 text-[#6B7280]" />
-                      {formatLocalDate(log.performed_at)}
-                    </p>
-                    <p className="mt-0.5 text-[#6B7280]">{log.report}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <DeviceDetailsCard asset={asset} onNavigateAway={onNavigateAway} />
       ) : null}
     </div>
   );

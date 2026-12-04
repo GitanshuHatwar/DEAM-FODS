@@ -255,7 +255,7 @@ export function HomePage() {
                 <circle cx="13" cy="12" r="1.5" fill="#06140F" />
               </svg>
             </span>
-            <span>DEAM-FODS</span>
+            <span>AutoFix</span>
           </Link>
 
           <nav
@@ -1039,7 +1039,7 @@ export function HomePage() {
 
       {/* Footer */}
       <footer className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-10 text-[14px] text-[#4B5563] sm:px-8">
-        <span>DEAM-FODS · Smart lab maintenance</span>
+        <span>AutoFix · Smart lab maintenance</span>
         <span>FastAPI · Supabase · React · ESP32</span>
       </footer>
     </div>

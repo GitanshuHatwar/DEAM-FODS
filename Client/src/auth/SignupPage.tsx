@@ -100,7 +100,7 @@ export function SignupPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jordan@lab.deamfods.io"
+                  placeholder="jordan@lab.autofix.io"
                   className="input-field pl-10"
                 />
               </div>

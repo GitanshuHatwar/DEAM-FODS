@@ -58,7 +58,7 @@ export function AdminOverviewPage() {
             System Super-Console
           </p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#0F172A]">
-            DEAM-FODS Operations Overview
+            AutoFix Operations Overview
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
             Real-time queue telemetry, equipment health, scanner connectivity, and audit activity.

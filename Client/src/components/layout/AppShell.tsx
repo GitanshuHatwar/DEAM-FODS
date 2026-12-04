@@ -177,7 +177,7 @@ export function AppShell() {
               </div>
               <div className="leading-tight">
                 <span className="block text-sm font-bold tracking-tight text-[#0F172A]">
-                  DEAM-FODS
+                  AutoFix
                 </span>
                 <span className="hidden text-[11px] text-[#6B7280] sm:block">
                   Smart Lab Maintenance &amp; RFID Ticketing
@@ -296,7 +296,7 @@ export function AppShell() {
                       <Radio className="h-4.5 w-4.5" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-[#0F172A]">DEAM-FODS</p>
+                      <p className="text-sm font-bold text-[#0F172A]">AutoFix</p>
                       <RoleBadge role={user.role} />
                     </div>
                   </div>

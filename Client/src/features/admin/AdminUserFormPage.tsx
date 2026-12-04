@@ -110,7 +110,7 @@ export function AdminUserFormPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="priya@lab.deamfods.io"
+              placeholder="priya@lab.autofix.io"
               className="input-field mt-1.5"
             />
           </div>

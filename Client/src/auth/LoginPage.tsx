@@ -79,7 +79,7 @@ export function LoginPage() {
             <Radio className="h-6 w-6" />
           </Link>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#0F172A]">
-            DEAM-FODS
+            AutoFix
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
             RFID-Based Smart Lab Maintenance &amp; Ticketing
@@ -116,7 +116,7 @@ export function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@lab.deamfods.io"
+                  placeholder="you@lab.autofix.io"
                   className="input-field pl-10"
                 />
               </div>

@@ -99,7 +99,11 @@ export function LiveTapDrawer({
               ) : payload.mode === "start" ? (
                 <TapStartMode payload={payload} onNavigateAway={onClose} />
               ) : payload.mode === "closeout" ? (
-                <TapCloseoutMode payload={payload} onResolved={onResolved} />
+                <TapCloseoutMode
+                  payload={payload}
+                  onResolved={onResolved}
+                  onNavigateAway={onClose}
+                />
               ) : payload.mode === "asset_only" ? (
                 <TapAssetOnlyMode payload={payload} onNavigateAway={onClose} />
               ) : payload.mode === "unknown_tag" ? (
