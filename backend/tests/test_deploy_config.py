@@ -63,6 +63,23 @@ class TestSettingsCorsAndDefaults:
         finally:
             sys.modules.pop("app.config", None)
 
+    def test_default_cors_includes_localhost_and_vercel_frontend(self, monkeypatch):
+        config_mod = _import_config_with_env(
+            monkeypatch,
+            CORS_ORIGIN=None,
+            CORS_ORIGINS=None,
+        )
+        try:
+            cfg = config_mod.Settings(
+                _env_file=None,
+                supabase_url="https://example.supabase.co",
+                supabase_service_key="service-key",
+            )
+            assert "http://localhost:5173" in cfg.cors_origins_list
+            assert "https://auto-fix-zeta.vercel.app" in cfg.cors_origins_list
+        finally:
+            sys.modules.pop("app.config", None)
+
 
 class TestSSEKeepalive:
     @pytest.mark.asyncio

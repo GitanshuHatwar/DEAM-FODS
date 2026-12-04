@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     cors_origin: str = Field(
-        default="http://localhost:5173",
+        default="http://localhost:5173,https://auto-fix-zeta.vercel.app",
         validation_alias=AliasChoices("CORS_ORIGINS", "CORS_ORIGIN"),
     )
     cors_origin_regex: Optional[str] = None

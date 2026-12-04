@@ -18,9 +18,9 @@ services:
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: CORS_ORIGIN
-        value: http://localhost:5173
+        value: http://localhost:5173,https://auto-fix-zeta.vercel.app
       - key: CORS_ORIGIN_REGEX
-        value: ^https://deam-fods-web(-[a-z0-9-]+)?\.onrender\.com$
+        value: ^https://(deam-fods-web(-[a-z0-9-]+)?\.onrender\.com|auto-fix(-[a-z0-9-]+)?\.vercel\.app)$
       - key: MAX_IMAGE_BYTES
         value: "1048576"
 
