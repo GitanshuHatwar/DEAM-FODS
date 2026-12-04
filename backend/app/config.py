@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,10 +11,22 @@ class Settings(BaseSettings):
     supabase_service_key: str = Field(
         validation_alias=AliasChoices("SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_KEY")
     )
-    gemini_api_key: str
+    gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
-    cors_origin: str = "http://localhost:5173"
+    cors_origin: str = Field(
+        default="http://localhost:5173",
+        validation_alias=AliasChoices("CORS_ORIGINS", "CORS_ORIGIN"),
+    )
+    cors_origin_regex: Optional[str] = None
     max_image_bytes: int = 1048576  # 1 MB
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origin.split(",")
+            if origin.strip()
+        ]
 
 
 settings = Settings()

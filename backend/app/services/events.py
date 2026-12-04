@@ -5,6 +5,8 @@ from typing import List
 
 logger = logging.getLogger(__name__)
 
+HEARTBEAT_SECONDS = 20.0
+
 _subscribers: List[asyncio.Queue] = []
 _latest_tap: dict | None = None
 _loop: asyncio.AbstractEventLoop | None = None
@@ -29,15 +31,20 @@ def publish_tap(data: dict) -> None:
         _loop.call_soon_threadsafe(q.put_nowait, data)
 
 
-async def subscribe():
-    """Async generator yielding SSE-formatted strings."""
+async def subscribe(heartbeat_seconds: float = HEARTBEAT_SECONDS):
+    """Async generator yielding SSE-formatted strings with proxy keepalives."""
     q: asyncio.Queue = asyncio.Queue()
     _subscribers.append(q)
     logger.info("SSE subscriber added (total=%d)", len(_subscribers))
     try:
+        # Flush headers immediately through reverse proxies (e.g., Render edge)
+        yield ": connected\n\n"
         while True:
-            data = await q.get()
-            yield f"data: {json.dumps(data)}\n\n"
+            try:
+                data = await asyncio.wait_for(q.get(), timeout=heartbeat_seconds)
+                yield f"data: {json.dumps(data)}\n\n"
+            except asyncio.TimeoutError:
+                yield ": keepalive\n\n"
     finally:
         _subscribers.remove(q)
         logger.info("SSE subscriber removed (total=%d)", len(_subscribers))

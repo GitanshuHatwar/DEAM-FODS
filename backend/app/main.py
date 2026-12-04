@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     # Capture the event loop for the SSE publisher (single worker assumption)
     from app.services.events import set_loop
 
-    set_loop(asyncio.get_event_loop())
+    set_loop(asyncio.get_running_loop())
     logger.info("DEAM backend started")
     yield
     logger.info("DEAM backend shutting down")
@@ -34,7 +34,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.cors_origin],
+    allow_origins=settings.cors_origins_list,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -53,6 +54,16 @@ app.include_router(admin_scanners.router, prefix="/admin/scanners", tags=["Admin
 app.include_router(admin_audit.router, prefix="/admin/audit-log", tags=["Admin: Audit"])
 
 
-@app.get("/health", tags=["Health"])
+@app.get("/", tags=["Health"])
+def root():
+    return {
+        "service": "DEAM Industrial Ticketing API",
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Health"])
 def health():
     return {"status": "ok"}

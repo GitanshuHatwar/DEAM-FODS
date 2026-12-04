@@ -28,9 +28,16 @@ import { ApiClientError } from "./mocks/mockDb";
 
 export { ApiClientError };
 
-export const API_BASE_URL =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "") ||
-  "http://localhost:8000";
+export function resolveApiBaseUrl(raw?: string): string {
+  const trimmed = raw?.trim().replace(/\/+$/, "");
+  if (!trimmed) return "http://localhost:8000";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(
+  import.meta.env.VITE_API_URL as string | undefined,
+);
 
 type UnauthorizedHandler = () => void;
 type DeactivatedHandler = () => void;

@@ -31,9 +31,8 @@ async def rfid_stream(user: UserProfile = Depends(require_technician_or_admin)):
         event_generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
         },
     )
 
