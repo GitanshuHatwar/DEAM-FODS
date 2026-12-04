@@ -78,14 +78,14 @@ export function TicketStepper({
               <span
                 className={cn(
                   "mt-1.5 font-medium leading-tight",
-                  compact ? "text-[11px]" : "text-xs",
+                  compact ? "text-[10px] sm:text-[11px]" : "text-[11px] sm:text-xs",
                   isCompleted || isCurrent ? "text-[#0F172A]" : "text-[#6B7280]",
                 )}
               >
                 {step.label}
               </span>
               {!compact && (
-                <span className="text-[11px] text-[#6B7280]">{step.sublabel}</span>
+                <span className="text-[10px] text-[#6B7280] sm:text-[11px]">{step.sublabel}</span>
               )}
             </div>
           );

@@ -282,7 +282,7 @@ export function DeviceFormPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="device-criticality"
@@ -395,7 +395,7 @@ export function DeviceFormPage() {
 
         {/* Dynamic Specs JSONB Builder */}
         <Card padding="lg" className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[#0F172A]">
                 Technical Specifications
@@ -417,9 +417,9 @@ export function DeviceFormPage() {
             </Button>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {specRows.map((row, idx) => (
-              <div key={idx} className="flex items-center gap-2">
+              <div key={idx} className="flex flex-col gap-2 rounded-xl border border-[#E5E7EB]/70 bg-[#F8F6F3]/40 p-2.5 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
                 <input
                   type="text"
                   value={row.key}
@@ -431,31 +431,33 @@ export function DeviceFormPage() {
                     )
                   }
                   placeholder="Property (e.g. Power)"
-                  className="input-field w-1/3 py-2 text-xs"
+                  className="input-field py-2 text-xs sm:w-1/3"
                 />
-                <input
-                  type="text"
-                  value={row.value}
-                  onChange={(e) =>
-                    setSpecRows((prev) =>
-                      prev.map((r, i) =>
-                        i === idx ? { ...r, value: e.target.value } : r,
-                      ),
-                    )
-                  }
-                  placeholder="Value (e.g. 1.5 kW)"
-                  className="input-field flex-1 py-2 text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSpecRows((prev) => prev.filter((_, i) => i !== idx))
-                  }
-                  className="rounded-lg p-2 text-[#6B7280] hover:text-[#DC6464]"
-                  aria-label="Remove spec row"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex flex-1 items-center gap-2">
+                  <input
+                    type="text"
+                    value={row.value}
+                    onChange={(e) =>
+                      setSpecRows((prev) =>
+                        prev.map((r, i) =>
+                          i === idx ? { ...r, value: e.target.value } : r,
+                        ),
+                      )
+                    }
+                    placeholder="Value (e.g. 1.5 kW)"
+                    className="input-field flex-1 py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpecRows((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="rounded-lg p-2 text-[#6B7280] hover:text-[#DC6464] shrink-0"
+                    aria-label="Remove spec row"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -505,9 +507,10 @@ export function DeviceFormPage() {
           )}
         </Card>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
             variant="secondary"
+            className="w-full sm:w-auto"
             onClick={() =>
               navigate(isEdit ? `/tech/devices/${rfid}` : "/tech/devices")
             }
@@ -518,6 +521,7 @@ export function DeviceFormPage() {
             type="submit"
             variant="primary"
             size="lg"
+            className="w-full sm:w-auto"
             isLoading={saveMutation.isPending}
             leftIcon={<Save className="h-4 w-4" />}
           >

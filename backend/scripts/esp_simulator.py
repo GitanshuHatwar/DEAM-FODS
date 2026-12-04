@@ -26,14 +26,14 @@ DEVICE_KEY = os.environ.get("ESP_KEY", "deam-test-key-do-not-use-in-production")
 
 
 def tap(rfid: str, scanner_code: str, device_key: str, api_url: str) -> None:
-    url = f"{api_url}/rfid/tap"
+    url = f"{api_url.rstrip('/')}/rfid/tap"
     headers = {"X-Device-Key": device_key, "Content-Type": "application/json"}
     payload = {"rfid_uid": rfid, "scanner_id": scanner_code}
     print(f"\n[ESP Simulator] POST {url}")
     print(f"  RFID: {rfid}")
     print(f"  Scanner: {scanner_code}")
     try:
-        resp = httpx.post(url, json=payload, headers=headers, timeout=10)
+        resp = httpx.post(url, json=payload, headers=headers, timeout=30)
         print(f"  Status: {resp.status_code}")
         try:
             print(f"  Response: {resp.json()}")

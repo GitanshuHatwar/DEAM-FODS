@@ -15,11 +15,11 @@ export function DeviceDetailsCard({
 }) {
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-4">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-4 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-[#2E5D4B]" />
+              <Cpu className="h-4 w-4 shrink-0 text-[#2E5D4B]" />
               <h3 className="text-base font-bold text-[#0F172A]">{asset.name}</h3>
             </div>
             <p className="mt-0.5 text-xs text-[#6B7280]">
@@ -27,13 +27,13 @@ export function DeviceDetailsCard({
               {asset.serial_no ? ` · SN ${asset.serial_no}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AssetStatusBadge status={asset.status} />
             <RfidChip uid={asset.rfid_uid} />
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-3 text-xs">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-3 text-xs sm:grid-cols-2">
           <div>
             <span className="block text-[#6B7280]">Location</span>
             <span className="mt-0.5 flex items-center gap-1 font-medium text-[#0F172A]">
@@ -92,11 +92,11 @@ export function DeviceDetailsCard({
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
               Technical Specifications
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {Object.entries(asset.specs).map(([k, v]) => (
                 <div
                   key={k}
-                  className="rounded-lg border border-[#E5E7EB] bg-[#F8F6F3]/60 px-2.5 py-1.5 text-xs"
+                  className="rounded-lg border border-[#E5E7EB] bg-[#F8F6F3]/60 px-2.5 py-1.5 text-xs transition-colors hover:border-[#2E5D4B]/30"
                 >
                   <span className="text-[#6B7280]">{k}: </span>
                   <span className="font-medium text-[#0F172A]">{v}</span>

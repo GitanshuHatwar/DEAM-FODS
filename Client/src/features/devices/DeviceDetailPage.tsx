@@ -71,20 +71,22 @@ export function DeviceDetailPage() {
           Back to Equipment Registry
         </Link>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Button
             variant="mint"
             size="sm"
+            className="flex-1 sm:flex-none"
             leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => setMaintenanceOpen(true)}
             disabled={Boolean(asset.archived_at)}
           >
             Log Maintenance
           </Button>
-          <Link to={`/tech/devices/${asset.rfid_uid}/edit`}>
+          <Link to={`/tech/devices/${asset.rfid_uid}/edit`} className="flex-1 sm:flex-none">
             <Button
               variant="secondary"
               size="sm"
+              className="w-full sm:w-auto"
               leftIcon={<Edit3 className="h-4 w-4" />}
             >
               Edit Device

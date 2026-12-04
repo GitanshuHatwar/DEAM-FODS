@@ -60,8 +60,8 @@ export function DeviceListPage() {
           </p>
         </div>
 
-        <Link to="/tech/devices/new">
-          <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />}>
+        <Link to="/tech/devices/new" className="w-full sm:w-auto">
+          <Button variant="primary" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />}>
             Register Equipment
           </Button>
         </Link>
