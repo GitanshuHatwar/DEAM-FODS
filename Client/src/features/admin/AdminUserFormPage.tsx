@@ -168,9 +168,10 @@ export function AdminUserFormPage() {
             )}
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
             <Button
               variant="secondary"
+              className="w-full sm:w-auto"
               onClick={() => navigate("/admin/users")}
               disabled={createMutation.isPending}
             >
@@ -179,6 +180,7 @@ export function AdminUserFormPage() {
             <Button
               type="submit"
               variant="primary"
+              className="w-full sm:w-auto"
               isLoading={createMutation.isPending}
               leftIcon={<UserPlus className="h-4 w-4" />}
             >

@@ -48,7 +48,7 @@ export function ScannerKeyOnceDialog({
               X-Device-Key
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5">
+          <div className="flex flex-col items-stretch justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 sm:flex-row sm:items-center">
             <code className="font-mono text-xs font-semibold text-[#0F172A] break-all">
               {data.device_key}
             </code>
@@ -56,6 +56,7 @@ export function ScannerKeyOnceDialog({
               type="button"
               variant={copied ? "mint" : "secondary"}
               size="sm"
+              className="w-full shrink-0 sm:w-auto"
               leftIcon={
                 copied ? (
                   <Check className="h-3.5 w-3.5 text-[#16A36A]" />

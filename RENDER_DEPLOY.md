@@ -85,3 +85,13 @@ If creating services manually in Render Dashboard:
    ```
 
 > **Note on Render Free Tier:** Free Python Web Services spin down after 15 minutes of inactivity (first request after idle takes ~30–50s). Use a paid Starter plan if ESP32 hardware needs zero cold-start latency or uninterrupted SSE streams.
+
+---
+
+## 5. Deploying Frontend on Vercel (Optional Alternative to Render Static Site)
+
+If hosting `Client/` on Vercel instead of Render Static Sites:
+
+- Set **Root Directory** in Vercel Project Settings to `Client`.
+- [Client/vercel.json](./Client/vercel.json) provides the catch-all SPA rewrite (`/(.*) -> /index.html`) so deep links (`/login`, `/portal`, `/tech`, `/admin`) work on refresh.
+- Set `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_USE_MOCKS=false` in Vercel Environment Variables, and add your Vercel origin (e.g. `https://your-app.vercel.app`) to the Render backend's `CORS_ORIGIN`.

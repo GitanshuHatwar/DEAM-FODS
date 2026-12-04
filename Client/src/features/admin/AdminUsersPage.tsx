@@ -117,8 +117,8 @@ export function AdminUsersPage() {
           </p>
         </div>
 
-        <Link to="/admin/users/new">
-          <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />}>
+        <Link to="/admin/users/new" className="w-full sm:w-auto">
+          <Button variant="primary" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />}>
             Create User / Tech
           </Button>
         </Link>
@@ -174,108 +174,196 @@ export function AdminUsersPage() {
           onRetry={() => refetch()}
         />
       ) : (
-        <Card padding="none" className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E5E7EB] bg-[#F8F6F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                <tr>
-                  <th className="px-5 py-3.5">User</th>
-                  <th className="px-4 py-3.5">Role</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Created</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
-                {users.map((u) => {
-                  const isSelf = u.id === currentUser?.id;
-                  return (
-                    <tr
-                      key={u.id}
-                      className="transition-colors hover:bg-[#F8F6F3]/65"
+        <>
+          {/* Mobile Card List */}
+          <div className="space-y-3 md:hidden">
+            {users.map((u) => {
+              const isSelf = u.id === currentUser?.id;
+              return (
+                <Card key={u.id} padding="md" className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate font-semibold text-[#0F172A]">
+                          {u.full_name}
+                        </span>
+                        {isSelf && <Badge tone="mint">You</Badge>}
+                      </div>
+                      <p className="truncate text-xs text-[#6B7280]">{u.email}</p>
+                    </div>
+                    <RoleBadge role={u.role} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                    {u.is_active ? (
+                      <Badge tone="success">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Active
+                      </Badge>
+                    ) : (
+                      <Badge tone="warning">Deactivated</Badge>
+                    )}
+                    <span>Joined {formatLocalDate(u.created_at)}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[#E5E7EB] pt-3">
+                    <Link to={`/admin/users/${u.id}`} className="flex-1">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="w-full"
+                        leftIcon={<Eye className="h-3.5 w-3.5" />}
+                      >
+                        Manage
+                      </Button>
+                    </Link>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isSelf || toggleActiveMutation.isPending}
+                      title={
+                        isSelf
+                          ? "Self-protection: you cannot deactivate your own account"
+                          : u.is_active
+                            ? "Deactivate account"
+                            : "Reactivate account"
+                      }
+                      onClick={() => toggleActiveMutation.mutate(u)}
                     >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#0F172A]">
-                            {u.full_name}
-                          </span>
-                          {isSelf && <Badge tone="mint">You</Badge>}
-                        </div>
-                        <p className="text-xs text-[#6B7280]">{u.email}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <RoleBadge role={u.role} />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        {u.is_active ? (
-                          <Badge tone="success">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Active
-                          </Badge>
-                        ) : (
-                          <Badge tone="warning">Deactivated</Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-[#6B7280]">
-                        {formatLocalDate(u.created_at)}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Link to={`/admin/users/${u.id}`}>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              leftIcon={<Eye className="h-3.5 w-3.5" />}
-                            >
-                              Manage
-                            </Button>
-                          </Link>
+                      {u.is_active ? (
+                        <UserX className="h-4 w-4 text-[#D99A45]" />
+                      ) : (
+                        <UserCheck className="h-4 w-4 text-[#16A36A]" />
+                      )}
+                    </Button>
 
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={isSelf || toggleActiveMutation.isPending}
-                            title={
-                              isSelf
-                                ? "Self-protection: you cannot deactivate your own account"
-                                : u.is_active
-                                  ? "Deactivate account"
-                                  : "Reactivate account"
-                            }
-                            onClick={() => toggleActiveMutation.mutate(u)}
-                          >
-                            {u.is_active ? (
-                              <UserX className="h-4 w-4 text-[#D99A45]" />
-                            ) : (
-                              <UserCheck className="h-4 w-4 text-[#16A36A]" />
-                            )}
-                          </Button>
-
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={isSelf}
-                            title={
-                              isSelf
-                                ? "Self-protection: you cannot delete your own account"
-                                : "Delete user"
-                            }
-                            onClick={() => {
-                              setBlockedMsg(null);
-                              setDeleteTarget(u);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-[#DC6464]" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isSelf}
+                      title={
+                        isSelf
+                          ? "Self-protection: you cannot delete your own account"
+                          : "Delete user"
+                      }
+                      onClick={() => {
+                        setBlockedMsg(null);
+                        setDeleteTarget(u);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
-        </Card>
+
+          {/* Desktop Table */}
+          <Card padding="none" className="hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E5E7EB] bg-[#F8F6F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <tr>
+                    <th className="px-5 py-3.5">User</th>
+                    <th className="px-4 py-3.5">Role</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5">Created</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E7EB]">
+                  {users.map((u) => {
+                    const isSelf = u.id === currentUser?.id;
+                    return (
+                      <tr
+                        key={u.id}
+                        className="transition-colors hover:bg-[#F8F6F3]/65"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-[#0F172A]">
+                              {u.full_name}
+                            </span>
+                            {isSelf && <Badge tone="mint">You</Badge>}
+                          </div>
+                          <p className="text-xs text-[#6B7280]">{u.email}</p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <RoleBadge role={u.role} />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {u.is_active ? (
+                            <Badge tone="success">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge tone="warning">Deactivated</Badge>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[#6B7280]">
+                          {formatLocalDate(u.created_at)}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Link to={`/admin/users/${u.id}`}>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              >
+                                Manage
+                              </Button>
+                            </Link>
+
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={isSelf || toggleActiveMutation.isPending}
+                              title={
+                                isSelf
+                                  ? "Self-protection: you cannot deactivate your own account"
+                                  : u.is_active
+                                    ? "Deactivate account"
+                                    : "Reactivate account"
+                              }
+                              onClick={() => toggleActiveMutation.mutate(u)}
+                            >
+                              {u.is_active ? (
+                                <UserX className="h-4 w-4 text-[#D99A45]" />
+                              ) : (
+                                <UserCheck className="h-4 w-4 text-[#16A36A]" />
+                              )}
+                            </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={isSelf}
+                              title={
+                                isSelf
+                                  ? "Self-protection: you cannot delete your own account"
+                                  : "Delete user"
+                              }
+                              onClick={() => {
+                                setBlockedMsg(null);
+                                setDeleteTarget(u);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
       )}
 
       <ConfirmDialog

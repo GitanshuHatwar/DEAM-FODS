@@ -158,19 +158,19 @@ export function AdminAuditLogPage() {
                     onClick={() =>
                       setExpandedId(isOpen ? null : entry.id)
                     }
-                    className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left transition hover:bg-[#F8F6F3]/75"
+                    className="flex w-full flex-col items-start justify-between gap-2 px-4 py-3.5 text-left transition hover:bg-[#F8F6F3]/75 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-5"
                   >
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                       {isOpen ? (
-                        <ChevronDown className="h-4 w-4 text-[#2E5D4B]" />
+                        <ChevronDown className="h-4 w-4 shrink-0 text-[#2E5D4B]" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-[#6B7280]" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#6B7280]" />
                       )}
                       <span className="font-mono text-xs font-bold text-[#2E5D4B]">
                         {entry.action}
                       </span>
                       <Badge tone="beige">{entry.target_type}</Badge>
-                      <span className="font-mono text-xs text-[#0F172A]">
+                      <span className="font-mono text-xs text-[#0F172A] break-all sm:break-normal">
                         {entry.target_id}
                       </span>
                       <span className="text-xs text-[#6B7280]">
@@ -178,7 +178,7 @@ export function AdminAuditLogPage() {
                       </span>
                     </div>
 
-                    <span className="text-xs text-[#6B7280]">
+                    <span className="pl-6 text-xs text-[#6B7280] sm:pl-0">
                       {formatLocalDateTime(entry.created_at)}
                     </span>
                   </button>
@@ -198,7 +198,7 @@ export function AdminAuditLogPage() {
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#E5E7EB] bg-[#F8F6F3] px-5 py-3 text-xs text-[#6B7280]">
+          <div className="flex flex-col gap-2.5 border-t border-[#E5E7EB] bg-[#F8F6F3] px-4 py-3 text-xs text-[#6B7280] sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <span>
               Page {page} of {totalPages} ({total} total events)
             </span>
@@ -206,6 +206,7 @@ export function AdminAuditLogPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                className="flex-1 sm:flex-none"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
@@ -214,6 +215,7 @@ export function AdminAuditLogPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                className="flex-1 sm:flex-none"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >

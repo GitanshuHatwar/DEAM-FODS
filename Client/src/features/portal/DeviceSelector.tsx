@@ -65,7 +65,7 @@ export function DeviceSelector({
   return (
     <div className="space-y-4">
       {/* Mode Switcher */}
-      <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-1">
+      <div className="grid w-full grid-cols-2 rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-1 sm:inline-flex sm:w-auto">
         <button
           type="button"
           onClick={() => {
@@ -73,14 +73,14 @@ export function DeviceSelector({
             setLookupError(null);
           }}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+            "inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3",
             mode === "dropdown"
               ? "bg-white text-[#2E5D4B] shadow-card font-semibold"
               : "text-[#6B7280] hover:text-[#0F172A]",
           )}
         >
-          <Cpu className="h-3.5 w-3.5" />
-          Select Equipment
+          <Cpu className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Select Equipment</span>
         </button>
         <button
           type="button"
@@ -89,14 +89,14 @@ export function DeviceSelector({
             setLookupError(null);
           }}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+            "inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3",
             mode === "rfid"
               ? "bg-white text-[#2E5D4B] shadow-card font-semibold"
               : "text-[#6B7280] hover:text-[#0F172A]",
           )}
         >
-          <Radio className="h-3.5 w-3.5" />
-          Enter RFID Tag ID
+          <Radio className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Enter RFID Tag ID</span>
         </button>
       </div>
 
@@ -132,13 +132,13 @@ export function DeviceSelector({
                       onSelect(asset);
                     }}
                     className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all",
+                      "flex w-full flex-col items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-all sm:flex-row sm:items-center sm:gap-3",
                       isSelected
                         ? "border-[#2E5D4B] bg-[#E8F3EF]/85 shadow-sm"
                         : "border-[#E5E7EB] bg-white hover:border-[#2E5D4B]/40",
                     )}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 w-full sm:w-auto">
                       <p className="truncate text-sm font-semibold text-[#0F172A]">
                         {asset.name}
                       </p>
@@ -146,7 +146,7 @@ export function DeviceSelector({
                         {asset.location} · {asset.model}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <AssetStatusBadge status={asset.status} />
                       <RfidChip uid={asset.rfid_uid} />
                     </div>
