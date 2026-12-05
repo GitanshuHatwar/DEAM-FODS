@@ -160,23 +160,23 @@ export function AppShell() {
     <div className="min-h-screen bg-[#F8F6F3] text-[#0F172A]">
       {/* Translucent Sticky Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#E5E7EB]/85 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-xl border border-[#E5E7EB] bg-white p-2 text-[#0F172A] lg:hidden"
+              className="rounded-xl border border-[#E5E7EB] bg-white p-2 text-[#0F172A] transition-colors hover:bg-[#F8F6F3] lg:hidden"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2E5D4B] text-white shadow-sm transition-transform group-hover:scale-[1.03]">
-                <Radio className="h-4.5 w-4.5" />
+            <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5 group">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2E5D4B] text-white shadow-sm transition-transform group-hover:scale-[1.03] sm:h-9 sm:w-9">
+                <Radio className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
               </div>
-              <div className="leading-tight">
-                <span className="block text-sm font-bold tracking-tight text-[#0F172A]">
+              <div className="min-w-0 leading-tight">
+                <span className="block truncate text-sm font-bold tracking-tight text-[#0F172A]">
                   AutoFix
                 </span>
                 <span className="hidden text-[11px] text-[#6B7280] sm:block">
@@ -186,23 +186,48 @@ export function AppShell() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             {isTechOrAdmin && (
               <>
                 <ConnectionBadge state={tapState.connectionStatus} />
-                <Button
-                  variant={tapState.latestTap ? "mint" : "secondary"}
-                  size="sm"
-                  leftIcon={<Radio className="h-3.5 w-3.5" />}
-                  onClick={() => tapState.setDrawerOpen(true)}
-                >
-                  <span className="hidden sm:inline">Live Tap</span>
-                  {tapState.latestTap && (
-                    <span className="ml-1 rounded-md bg-[#2E5D4B] px-1.5 py-0.5 font-mono text-[10px] text-white">
-                      {tapState.latestTap.rfid_uid}
-                    </span>
-                  )}
-                </Button>
+                <motion.div whileTap={{ scale: 0.96 }}>
+                  <Button
+                    variant={tapState.latestTap ? "mint" : "secondary"}
+                    size="sm"
+                    className={cn(
+                      "relative px-2.5 sm:px-3.5",
+                      tapState.latestTap && "ring-1 ring-[#2E5D4B]/25 shadow-sm",
+                    )}
+                    leftIcon={
+                      <span className="relative inline-flex">
+                        {tapState.latestTap && (
+                          <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#16A36A] animate-ping" />
+                        )}
+                        <Radio className="h-3.5 w-3.5" />
+                      </span>
+                    }
+                    onClick={() => tapState.setDrawerOpen(true)}
+                  >
+                    <span className="hidden sm:inline">Live Tap</span>
+                    {!tapState.latestTap && (
+                      <span className="sm:hidden">Tap</span>
+                    )}
+                    <AnimatePresence mode="popLayout">
+                      {tapState.latestTap && (
+                        <motion.span
+                          key={`${tapState.latestTap.rfid_uid}-${tapState.latestTap.tapped_at}`}
+                          initial={{ scale: 0.75, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.8, opacity: 0 }}
+                          transition={{ type: "spring", stiffness: 450, damping: 25 }}
+                          className="ml-1 rounded-md bg-[#2E5D4B] px-1.5 py-0.5 font-mono text-[10px] text-white"
+                        >
+                          {tapState.latestTap.rfid_uid}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </Button>
+                </motion.div>
               </>
             )}
 
@@ -219,6 +244,7 @@ export function AppShell() {
             <Button
               variant="ghost"
               size="sm"
+              className="px-2 sm:px-3"
               onClick={handleLogout}
               title="Sign Out"
               aria-label="Sign Out"
@@ -231,7 +257,7 @@ export function AppShell() {
       </header>
 
       {/* Main Content Shell */}
-      <div className="mx-auto flex max-w-[1440px] gap-6 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] gap-6 px-3 py-4 sm:px-6 sm:py-6">
         {/* Desktop Sidebar */}
         <aside className="hidden w-60 shrink-0 lg:block">
           <div className="sticky top-22 space-y-4">
@@ -287,7 +313,7 @@ export function AppShell() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 flex h-full w-72 flex-col justify-between bg-white p-4 shadow-2xl"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col justify-between overflow-y-auto bg-white p-4 shadow-2xl"
             >
               <div>
                 <div className="mb-5 flex items-center justify-between border-b border-[#E5E7EB] pb-4">

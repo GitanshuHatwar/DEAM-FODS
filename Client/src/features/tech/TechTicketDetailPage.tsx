@@ -167,6 +167,7 @@ export function TechTicketDetailPage() {
           <Button
             variant="secondary"
             size="sm"
+            className="w-full sm:w-auto"
             leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
             onClick={() => setOverrideOpen(true)}
             disabled={ticket.status === "resolved"}
@@ -208,7 +209,7 @@ export function TechTicketDetailPage() {
 
           {/* Triage Breakdown */}
           <Card padding="lg" className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#2E5D4B]" />
                 <h2 className="text-base font-semibold text-[#0F172A]">
@@ -332,7 +333,7 @@ export function TechTicketDetailPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#F8F6F3] p-3 border border-[#E5E7EB]">
+                <div className="grid grid-cols-1 gap-2.5 rounded-xl bg-[#F8F6F3] p-3 border border-[#E5E7EB] sm:grid-cols-2">
                   <div>
                     <p className="text-[10px] uppercase text-[#6B7280]">Location</p>
                     <p className="mt-0.5 font-medium text-[#0F172A] flex items-center gap-1">

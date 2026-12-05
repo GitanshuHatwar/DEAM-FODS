@@ -262,6 +262,7 @@ export function RaiseTicketPage() {
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
           <Button
             variant="secondary"
+            className="w-full sm:w-auto"
             onClick={() => navigate("/portal")}
             disabled={createMutation.isPending}
           >
@@ -271,6 +272,7 @@ export function RaiseTicketPage() {
             type="submit"
             variant="primary"
             size="lg"
+            className="w-full sm:w-auto"
             isLoading={createMutation.isPending}
             leftIcon={<Send className="h-4 w-4" />}
           >

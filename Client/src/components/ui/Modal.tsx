@@ -57,7 +57,7 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative z-10 w-full rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto",
+              "relative z-10 w-full rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xl max-h-[90vh] overflow-y-auto sm:p-6",
               sizeClasses[size],
             )}
           >

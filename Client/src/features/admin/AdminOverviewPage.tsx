@@ -66,13 +66,13 @@ export function AdminOverviewPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link to="/admin/users/new">
-            <Button variant="primary" size="sm" leftIcon={<Users className="h-4 w-4" />}>
+          <Link to="/admin/users/new" className="flex-1 sm:flex-none">
+            <Button variant="primary" size="sm" className="w-full sm:w-auto" leftIcon={<Users className="h-4 w-4" />}>
               Provision User
             </Button>
           </Link>
-          <Link to="/tech">
-            <Button variant="secondary" size="sm" rightIcon={<ArrowRight className="h-4 w-4" />}>
+          <Link to="/tech" className="flex-1 sm:flex-none">
+            <Button variant="secondary" size="sm" className="w-full sm:w-auto" rightIcon={<ArrowRight className="h-4 w-4" />}>
               Open Priority Queue
             </Button>
           </Link>
@@ -171,7 +171,7 @@ export function AdminOverviewPage() {
 
       {/* Recent Audit Events */}
       <Card padding="lg">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileText className="h-4.5 w-4.5 text-[#2E5D4B]" />
             <h2 className="text-base font-semibold text-[#0F172A]">

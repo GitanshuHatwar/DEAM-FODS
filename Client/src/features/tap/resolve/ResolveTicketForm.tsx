@@ -174,7 +174,7 @@ export function ResolveTicketForm({
         ) : (
           <div className="space-y-2">
             {parts.map((part, idx) => (
-              <div key={idx} className="flex items-center gap-2">
+              <div key={idx} className="flex flex-col gap-2 rounded-xl border border-[#E5E7EB]/70 bg-[#F8F6F3]/40 p-2 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0">
                 <input
                   type="text"
                   value={part.name}
@@ -182,26 +182,28 @@ export function ResolveTicketForm({
                   placeholder="Part name / SKU"
                   className="input-field flex-1 py-2 text-xs"
                 />
-                <input
-                  type="number"
-                  min={1}
-                  value={part.qty}
-                  onChange={(e) =>
-                    handlePartChange(idx, "qty", Number(e.target.value) || 1)
-                  }
-                  className="input-field w-20 py-2 text-xs font-mono"
-                  aria-label="Part quantity"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setParts((prev) => prev.filter((_, i) => i !== idx))
-                  }
-                  className="rounded-lg p-2 text-[#6B7280] hover:bg-[#DC6464]/10 hover:text-[#DC6464]"
-                  aria-label="Remove part"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    value={part.qty}
+                    onChange={(e) =>
+                      handlePartChange(idx, "qty", Number(e.target.value) || 1)
+                    }
+                    className="input-field flex-1 py-2 text-xs font-mono sm:w-20 sm:flex-none"
+                    aria-label="Part quantity"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setParts((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="rounded-lg p-2 text-[#6B7280] hover:bg-[#DC6464]/10 hover:text-[#DC6464] shrink-0"
+                    aria-label="Remove part"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

@@ -233,12 +233,12 @@ export function HomePage() {
         <div className="rfid-hero-glow" />
 
         {/* Header */}
-        <header className="relative z-10 mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8">
+        <header className="relative z-10 mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-6">
           <Link
             to="/"
-            className="flex items-center gap-2.5 text-[19px] font-extrabold tracking-tight"
+            className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight sm:gap-2.5 sm:text-[19px]"
           >
-            <span className="grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-[#7BE0B4]">
+            <span className="grid h-[32px] w-[32px] place-items-center rounded-[10px] bg-[#7BE0B4] sm:h-[34px] sm:w-[34px] sm:rounded-[11px]">
               <svg
                 width="19"
                 height="19"
@@ -273,11 +273,11 @@ export function HomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {user ? (
               <Link
                 to={getHomeRouteForRole(user.role)}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#7BE0B4] px-6 text-[15px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8]"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#7BE0B4] px-4 text-[13px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8] sm:min-h-[46px] sm:px-6 sm:text-[15px]"
               >
                 <span>Open Workspace</span>
                 <ArrowRight className="h-4 w-4" />
@@ -286,13 +286,13 @@ export function HomePage() {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/30 bg-white/[0.06] px-6 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14]"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-white/30 bg-white/[0.06] px-4 text-[13px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14] sm:min-h-[46px] sm:px-6 sm:text-[15px]"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/signup"
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#7BE0B4] px-6 text-[15px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8]"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#7BE0B4] px-4 text-[13px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8] sm:min-h-[46px] sm:px-6 sm:text-[15px]"
                 >
                   Get started
                 </Link>
@@ -607,11 +607,11 @@ export function HomePage() {
           </div>
 
           {/* Stage Action Buttons */}
-          <div className="flex flex-wrap justify-center gap-3 pb-10">
+          <div className="flex flex-col items-stretch justify-center gap-3 pb-8 sm:flex-row sm:flex-wrap sm:items-center sm:pb-10">
             <button
               type="button"
               onClick={handleTapAction}
-              className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full bg-[#7BE0B4] px-9 text-[16px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8]"
+              className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#7BE0B4] px-7 text-[15px] font-bold text-[#06140F] shadow-[0_10px_40px_-10px_rgba(123,224,180,0.65)] transition hover:-translate-y-0.5 hover:bg-[#97ECC8] sm:min-h-[56px] sm:px-9 sm:text-[16px]"
             >
               <Radio className="h-4 w-4" />
               <span>{tapButtonLabel}</span>
@@ -621,7 +621,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setPhase("idle")}
-                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.06] px-6 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14]"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.06] px-6 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14] sm:min-h-[56px]"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Reset</span>
@@ -630,7 +630,7 @@ export function HomePage() {
 
             <a
               href="#how"
-              className="inline-flex min-h-[56px] items-center justify-center rounded-full border border-white/28 bg-white/[0.06] px-9 text-[16px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14]"
+              className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/28 bg-white/[0.06] px-7 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/[0.14] sm:min-h-[56px] sm:px-9 sm:text-[16px]"
             >
               See how it works
             </a>
@@ -643,7 +643,7 @@ export function HomePage() {
       </div>
 
       {/* Section: How It Works */}
-      <section id="how" className="mx-auto mt-[88px] max-w-[1200px] px-5 sm:px-8">
+      <section id="how" className="mx-auto mt-14 max-w-[1200px] px-4 sm:mt-[88px] sm:px-8">
         <div className="text-center">
           <span className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[#2E5D4B]">
             How it works
@@ -674,7 +674,7 @@ export function HomePage() {
           })}
         </div>
 
-        <div className="mt-7 grid items-center gap-10 rounded-[28px] bg-[#07160F] p-7 text-white sm:p-12 lg:grid-cols-[1.15fr_1fr]">
+        <div className="mt-7 grid items-center gap-7 rounded-[24px] bg-[#07160F] p-5 text-white sm:gap-10 sm:rounded-[28px] sm:p-12 lg:grid-cols-[1.15fr_1fr]">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeHow.num}
@@ -741,11 +741,11 @@ export function HomePage() {
       {/* Section: Interactive Features (Smart Triage + Full Biodata) */}
       <section
         id="features"
-        className="mx-auto mt-[88px] max-w-[1200px] px-5 sm:px-8"
+        className="mx-auto mt-14 max-w-[1200px] px-4 sm:mt-[88px] sm:px-8"
       >
         <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
           {/* Deep Sage Smart Triage Card (Interactive Score Playground) */}
-          <div className="rfid-card-hover border-[#2E5D4B] bg-[#2E5D4B] p-8 text-white sm:p-10">
+          <div className="rfid-card-hover border-[#2E5D4B] bg-[#2E5D4B] p-5 text-white sm:p-10">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[#9BEFC8]">
                 Smart triage
@@ -821,7 +821,7 @@ export function HomePage() {
           </div>
 
           {/* Warm Beige Full Biodata Card (Interactive Inspector) */}
-          <div className="rfid-card-hover border-[#E3D3BC] bg-[#F4ECE1] p-8 sm:p-10">
+          <div className="rfid-card-hover border-[#E3D3BC] bg-[#F4ECE1] p-5 sm:p-10">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[#6B4F1D]">
                 Full biodata
@@ -901,7 +901,7 @@ export function HomePage() {
       {/* Section: Roles */}
       <section
         id="roles"
-        className="mx-auto mt-5 max-w-[1200px] px-5 sm:px-8"
+        className="mx-auto mt-5 max-w-[1200px] px-4 sm:px-8"
       >
         <div className="grid gap-5 md:grid-cols-3">
           <div className="rfid-card-hover flex flex-col justify-between gap-5">
@@ -1006,9 +1006,9 @@ export function HomePage() {
       </section>
 
       {/* Bottom CTA Banner */}
-      <section className="mx-auto mt-[88px] max-w-[1200px] px-5 sm:px-8">
+      <section className="mx-auto mt-14 max-w-[1200px] px-4 sm:mt-[88px] sm:px-8">
         <div
-          className="rounded-[32px] bg-[#07160F] px-8 py-[72px] text-center text-white"
+          className="rounded-[24px] bg-[#07160F] px-5 py-12 text-center text-white sm:rounded-[32px] sm:px-8 sm:py-[72px]"
           style={{
             backgroundImage:
               "radial-gradient(circle at 50% 120%,rgba(123,224,180,.4),transparent 60%)",

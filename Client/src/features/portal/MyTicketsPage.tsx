@@ -79,8 +79,8 @@ export function MyTicketsPage() {
           </p>
         </div>
 
-        <Link to="/portal/new" className="shrink-0">
-          <Button variant="primary" size="lg" leftIcon={<Plus className="h-4 w-4" />}>
+        <Link to="/portal/new" className="w-full shrink-0 sm:w-auto">
+          <Button variant="primary" size="lg" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />}>
             Report Equipment Fault
           </Button>
         </Link>

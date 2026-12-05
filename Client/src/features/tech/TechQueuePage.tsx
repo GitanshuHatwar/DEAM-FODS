@@ -80,6 +80,7 @@ export function TechQueuePage() {
         <Button
           variant="secondary"
           size="sm"
+          className="w-full sm:w-auto"
           onClick={() => refetch()}
           leftIcon={
             <RefreshCw
@@ -163,12 +164,12 @@ export function TechQueuePage() {
 
       {/* Tabs & Filter */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-card">
+        <div className="grid w-full grid-cols-2 rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-card sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setTab("active")}
             className={cn(
-              "rounded-lg px-4 py-1.5 text-xs font-semibold transition-all",
+              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:px-4",
               tab === "active"
                 ? "bg-[#E8F3EF] text-[#2E5D4B]"
                 : "text-[#6B7280] hover:text-[#0F172A]",
@@ -180,7 +181,7 @@ export function TechQueuePage() {
             type="button"
             onClick={() => setTab("resolved")}
             className={cn(
-              "rounded-lg px-4 py-1.5 text-xs font-semibold transition-all",
+              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:px-4",
               tab === "resolved"
                 ? "bg-[#E8F3EF] text-[#2E5D4B]"
                 : "text-[#6B7280] hover:text-[#0F172A]",
@@ -247,7 +248,7 @@ export function TechQueuePage() {
 
           {/* Tier 2: Priority Waiting Queue */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between px-1">
+            <div className="flex flex-wrap items-center justify-between gap-1 px-1">
               <h2 className="text-sm font-semibold text-[#0F172A]">
                 Tier 2 · Priority Waiting Queue ({filteredWaiting.length})
               </h2>
