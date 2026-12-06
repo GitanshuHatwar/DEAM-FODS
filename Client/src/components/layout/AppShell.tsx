@@ -3,25 +3,30 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
+  ChevronRight,
   Cpu,
   FileText,
   Layers,
   ListChecks,
   LogOut,
+  Mail,
   Menu,
   PlusCircle,
   Radio,
   ShieldCheck,
+  User as UserIcon,
   Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { RoleBadge } from "@/components/ui/Badge";
+import { Badge, RoleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { ConnectionBadge } from "@/components/layout/ConnectionBadge";
 import { LiveTapDrawer } from "@/features/tap/LiveTapDrawer";
 import { MockTapSimulatorBar } from "@/features/tap/MockTapSimulatorBar";
 import { useLiveTap } from "@/features/tap/useLiveTap";
+import { formatLocalDate } from "@/lib/date";
 import { isMockMode } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/auth";
@@ -53,7 +58,7 @@ function getNavItems(role: Role): NavItem[] {
   const techItems: NavItem[] = [
     {
       to: "/tech",
-      label: "Priority Queue",
+      label: "Priority Tasks",
       icon: <Layers className="h-4 w-4" />,
       end: true,
     },
@@ -103,6 +108,7 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const isTechOrAdmin = user?.role === "technician" || user?.role === "admin";
   const tapState = useLiveTap(Boolean(isTechOrAdmin));
@@ -259,20 +265,59 @@ export function AppShell() {
       {/* Main Content Shell */}
       <div className="mx-auto flex max-w-[1440px] gap-6 px-3 py-4 sm:px-6 sm:py-6">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <div className="sticky top-22 space-y-4">
-            <div className="rounded-2xl border border-[#E5E7EB] bg-white/90 p-3 shadow-card backdrop-blur-sm">
-              <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                Workspace
-              </p>
-              {renderNavLinks()}
+        <aside className="hidden w-64 shrink-0 lg:block">
+          <div className="sticky top-20 flex h-[calc(100vh-6rem)] flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white/95 p-3.5 shadow-card backdrop-blur-sm">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
+              <div>
+                <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  Workspace
+                </p>
+                {renderNavLinks()}
+              </div>
+
+              {isTechOrAdmin && isMockMode && (
+                <MockTapSimulatorBar
+                  onTapSimulated={(payload) => tapState.pushSimulatedTap(payload)}
+                />
+              )}
             </div>
 
-            {isTechOrAdmin && isMockMode && (
-              <MockTapSimulatorBar
-                onTapSimulated={(payload) => tapState.pushSimulatedTap(payload)}
-              />
-            )}
+            {/* Bottom Profile & Sign Out */}
+            <div className="mt-3 space-y-2 border-t border-[#E5E7EB] pt-3">
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="group flex w-full items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F8F6F3]/80 p-2.5 text-left transition-all hover:border-[#2E5D4B]/40 hover:bg-[#E8F3EF]/60"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2E5D4B] text-xs font-bold text-white">
+                  {user.full_name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-[#0F172A]">
+                    {user.full_name}
+                  </p>
+                  <p className="truncate text-[11px] text-[#6B7280]">
+                    {user.email}
+                  </p>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#6B7280] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2E5D4B]" />
+              </button>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full justify-center"
+                leftIcon={<LogOut className="h-4 w-4" />}
+                onClick={handleLogout}
+              >
+                Sign Out
+              </Button>
+            </div>
           </div>
         </aside>
 
@@ -339,15 +384,33 @@ export function AppShell() {
                 {renderNavLinks(() => setMobileMenuOpen(false))}
               </div>
 
-              <div className="border-t border-[#E5E7EB] pt-4">
-                <div className="mb-3 rounded-xl bg-[#F8F6F3] p-3">
-                  <p className="text-xs font-semibold text-[#0F172A]">
-                    {user.full_name}
-                  </p>
-                  <p className="text-[11px] text-[#6B7280] truncate">
-                    {user.email}
-                  </p>
-                </div>
+              <div className="border-t border-[#E5E7EB] pt-4 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setProfileOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] p-3 text-left transition-colors hover:border-[#2E5D4B]/40"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2E5D4B] text-xs font-bold text-white">
+                    {user.full_name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-[#0F172A]">
+                      {user.full_name}
+                    </p>
+                    <p className="truncate text-[11px] text-[#6B7280]">
+                      {user.email}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                </button>
                 <Button
                   variant="secondary"
                   className="w-full"
@@ -371,6 +434,87 @@ export function AppShell() {
           onResolved={() => tapState.clearLatestTap()}
         />
       )}
+
+      {/* User Profile Modal */}
+      <Modal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        title="Account Profile"
+        description="Your signed-in AutoFix workspace credentials and role."
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-[#E5E7EB] bg-[#F8F6F3] p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2E5D4B] text-base font-bold text-white shadow-sm">
+              {user.full_name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-bold text-[#0F172A]">
+                {user.full_name}
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <RoleBadge role={user.role} />
+                <Badge tone={user.is_active ? "success" : "error"}>
+                  {user.is_active ? "Active" : "Deactivated"}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-2xl border border-[#E5E7EB] bg-white p-4 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[#6B7280]">
+                <Mail className="h-3.5 w-3.5" />
+                Email
+              </span>
+              <span className="font-medium text-[#0F172A]">{user.email}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[#6B7280]">
+                <UserIcon className="h-3.5 w-3.5" />
+                User ID
+              </span>
+              <span className="font-mono text-[11px] text-[#0F172A]">
+                {user.id}
+              </span>
+            </div>
+            {user.created_at && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#6B7280]">Member Since</span>
+                <span className="font-medium text-[#0F172A]">
+                  {formatLocalDate(user.created_at)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setProfileOpen(false)}
+            >
+              Close
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={<LogOut className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setProfileOpen(false);
+                void handleLogout();
+              }}
+            >
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

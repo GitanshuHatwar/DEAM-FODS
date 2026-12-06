@@ -149,19 +149,18 @@ class ResolveBody(BaseModel):
     asset_updates: Optional[dict] = None
 
 
-@router.post("/{ticket_id}/resolve")
-def resolve_ticket(
-    ticket_id: str,
-    body: ResolveBody,
-    user: UserProfile = Depends(require_technician_or_admin),
-):
+class DirectResolveBody(ResolveBody):
+    password: str
+
+
+def _execute_resolve_rpc(ticket_id: str, user_id: str, body: ResolveBody) -> dict:
     asset_updates = body.asset_updates or {}
     try:
         supabase.rpc(
             "resolve_ticket",
             {
                 "p_ticket_id": ticket_id,
-                "p_resolved_by": user.id,
+                "p_resolved_by": user_id,
                 "p_root_cause": body.root_cause,
                 "p_resolution": body.resolution,
                 "p_parts_replaced": body.parts_replaced,
@@ -184,3 +183,58 @@ def resolve_ticket(
 
     updated = supabase.table("tickets").select("*").eq("id", ticket_id).limit(1).execute()
     return serialize_ticket(updated.data[0], include_images=True, include_history=True)
+
+
+@router.post("/{ticket_id}/resolve")
+def resolve_ticket(
+    ticket_id: str,
+    body: ResolveBody,
+    user: UserProfile = Depends(require_technician_or_admin),
+):
+    return _execute_resolve_rpc(ticket_id, user.id, body)
+
+
+@router.post("/{ticket_id}/direct-resolve")
+def direct_resolve_ticket(
+    ticket_id: str,
+    body: DirectResolveBody,
+    user: UserProfile = Depends(require_technician_or_admin),
+):
+    """Resolve a ticket without RFID tap after verifying the technician's password."""
+    if not body.password:
+        raise HTTPException(401, detail={"error": {"code": "invalid_password", "message": "Password is required"}})
+
+    try:
+        auth_res = supabase.auth.sign_in_with_password({"email": user.email, "password": body.password})
+        if not getattr(auth_res, "user", None):
+            raise ValueError("Invalid credentials")
+    except Exception:
+        raise HTTPException(
+            401,
+            detail={"error": {"code": "invalid_password", "message": "Incorrect password. Please try again."}},
+        )
+
+    res = supabase.table("tickets").select("*").eq("id", ticket_id).limit(1).execute()
+    if not res.data:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Ticket not found"}})
+
+    ticket = res.data[0]
+    if ticket["status"] == "resolved":
+        raise HTTPException(409, detail={"error": {"code": "already_resolved", "message": "Ticket is already resolved"}})
+
+    if ticket["status"] == "pending_review":
+        now_iso = datetime.now(timezone.utc).isoformat()
+        supabase.table("tickets").update({"status": "under_review", "started_at": now_iso, "started_by": user.id}).eq(
+            "id", ticket_id
+        ).execute()
+        supabase.table("ticket_status_history").insert(
+            {
+                "ticket_id": ticket_id,
+                "from_status": "pending_review",
+                "to_status": "under_review",
+                "changed_by": user.id,
+                "via": "form",
+            }
+        ).execute()
+
+    return _execute_resolve_rpc(ticket_id, user.id, body)

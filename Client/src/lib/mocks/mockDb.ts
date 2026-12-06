@@ -22,6 +22,7 @@ import type { UserProfile } from "@/types/auth";
 import type { TapPayload } from "@/types/tap";
 import type {
   CreateTicketInput,
+  DirectResolveTicketInput,
   ResolveTicketInput,
   Ticket,
 } from "@/types/ticket";
@@ -925,6 +926,10 @@ export type MockApiTransport = {
     priorityOverride: number | null,
   ) => Promise<Ticket>;
   resolveTicket: (id: string, input: ResolveTicketInput) => Promise<Ticket>;
+  directResolveTicket: (
+    id: string,
+    input: DirectResolveTicketInput,
+  ) => Promise<Ticket>;
   getLatestTap: () => Promise<TapPayload | null>;
   adminListUsers: (params?: {
     role?: string;

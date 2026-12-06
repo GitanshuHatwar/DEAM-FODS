@@ -92,3 +92,7 @@ export interface ResolveTicketInput {
   };
   report?: string;
 }
+
+export interface DirectResolveTicketInput extends ResolveTicketInput {
+  password: string;
+}

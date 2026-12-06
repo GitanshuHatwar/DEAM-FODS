@@ -18,7 +18,12 @@ import type {
 } from "@/types/admin";
 import type { UserProfile } from "@/types/auth";
 import type { TapAssetSummary, TapPayload, TapTicketSummary } from "@/types/tap";
-import type { CreateTicketInput, ResolveTicketInput, Ticket } from "@/types/ticket";
+import type {
+  CreateTicketInput,
+  DirectResolveTicketInput,
+  ResolveTicketInput,
+  Ticket,
+} from "@/types/ticket";
 import { computeEffectivePriority, evaluateRuleBasedTriage } from "@/lib/priority";
 import { isValidRfidFormat, normalizeRfid } from "@/lib/rfid";
 import {
@@ -816,6 +821,42 @@ export const mockApi: MockApiTransport = {
 
     saveMockDb(db);
     return ticket;
+  },
+
+  async directResolveTicket(id: string, input: DirectResolveTicketInput) {
+    await sleep(180);
+    const actor = requireRole(["technician", "admin"]);
+    if (!input.password.trim()) {
+      throwApiError(401, "invalid_password", "Incorrect password. Please try again.");
+    }
+    const db = getMockDb();
+    const ticket = db.tickets.find((t) => t.id === id);
+    if (!ticket) throwApiError(404, "not_found", "Ticket not found.");
+    if (ticket.status === "resolved") {
+      throwApiError(409, "already_resolved", "Ticket is already resolved.");
+    }
+    if (ticket.status === "pending_review") {
+      const nowIso = new Date().toISOString();
+      ticket.status = "under_review";
+      ticket.started_at = nowIso;
+      ticket.started_by = actor.id;
+      ticket.started_by_name = actor.full_name;
+      ticket.status_history = [
+        ...(ticket.status_history ?? []),
+        {
+          id: `sh-start-${Date.now()}`,
+          ticket_id: ticket.id,
+          from_status: "pending_review",
+          to_status: "under_review",
+          changed_by: actor.id,
+          changed_by_name: actor.full_name,
+          via: "form",
+          changed_at: nowIso,
+        },
+      ];
+      saveMockDb(db);
+    }
+    return this.resolveTicket(id, input);
   },
 
   async getLatestTap() {

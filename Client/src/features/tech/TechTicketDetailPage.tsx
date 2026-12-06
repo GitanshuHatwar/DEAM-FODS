@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   Cpu,
   ExternalLink,
   History,
@@ -34,11 +35,13 @@ import { ImageGallery } from "@/components/ui/ImageGallery";
 import { CardListSkeleton } from "@/components/ui/Skeleton";
 import { TicketStepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/ToastProvider";
+import { DirectResolveModal } from "./DirectResolveModal";
 import { PriorityOverrideModal } from "./PriorityOverrideModal";
 
 export function TechTicketDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const [overrideOpen, setOverrideOpen] = useState(false);
+  const [directResolveOpen, setDirectResolveOpen] = useState(false);
   const [simulatingTap, setSimulatingTap] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
@@ -122,17 +125,28 @@ export function TechTicketDetailPage() {
             </div>
           </div>
 
-          {isMockMode && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               variant="primary"
               size="sm"
-              isLoading={simulatingTap}
-              onClick={handleSimulateAssetTap}
-              leftIcon={<Radio className="h-3.5 w-3.5" />}
+              onClick={() => setDirectResolveOpen(true)}
+              leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
             >
-              Simulate Tap ({ticket.asset_rfid})
+              Resolve Without RFID
             </Button>
-          )}
+
+            {isMockMode && (
+              <Button
+                variant="secondary"
+                size="sm"
+                isLoading={simulatingTap}
+                onClick={handleSimulateAssetTap}
+                leftIcon={<Radio className="h-3.5 w-3.5" />}
+              >
+                Simulate Tap ({ticket.asset_rfid})
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -415,6 +429,13 @@ export function TechTicketDetailPage() {
         open={overrideOpen}
         onClose={() => setOverrideOpen(false)}
         ticket={ticket}
+      />
+
+      <DirectResolveModal
+        open={directResolveOpen}
+        onClose={() => setDirectResolveOpen(false)}
+        ticket={ticket}
+        asset={asset}
       />
     </div>
   );

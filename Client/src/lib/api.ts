@@ -20,7 +20,12 @@ import type {
 } from "@/types/admin";
 import type { UserProfile } from "@/types/auth";
 import type { TapPayload } from "@/types/tap";
-import type { CreateTicketInput, ResolveTicketInput, Ticket } from "@/types/ticket";
+import type {
+  CreateTicketInput,
+  DirectResolveTicketInput,
+  ResolveTicketInput,
+  Ticket,
+} from "@/types/ticket";
 import { getSupabaseClient, isMockMode } from "./supabase";
 import { normalizeRfid } from "./rfid";
 import { mockApi } from "./mocks/mockApi";
@@ -286,6 +291,17 @@ export const api = {
       isMockMode
         ? mockApi.resolveTicket(id, input)
         : request<Ticket>(`/tickets/${encodeURIComponent(id)}/resolve`, {
+            method: "POST",
+            body: JSON.stringify(input),
+          }),
+
+    directResolve: (
+      id: string,
+      input: DirectResolveTicketInput,
+    ): Promise<Ticket> =>
+      isMockMode
+        ? mockApi.directResolveTicket(id, input)
+        : request<Ticket>(`/tickets/${encodeURIComponent(id)}/direct-resolve`, {
             method: "POST",
             body: JSON.stringify(input),
           }),

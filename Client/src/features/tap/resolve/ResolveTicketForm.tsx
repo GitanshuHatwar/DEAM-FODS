@@ -12,10 +12,12 @@ import type { TapAssetSummary, TapTicketSummary } from "@/types/tap";
 export function ResolveTicketForm({
   ticket,
   asset,
+  directPassword,
   onResolved,
 }: {
   ticket: TapTicketSummary;
   asset: TapAssetSummary;
+  directPassword?: string;
   onResolved: () => void;
 }) {
   const qc = useQueryClient();
@@ -48,7 +50,7 @@ export function ResolveTicketForm({
         .filter((p) => p.name.trim())
         .map((p) => ({ name: p.name.trim(), qty: Math.max(1, p.qty) }));
 
-      return api.tickets.resolve(ticket.id, {
+      const payload = {
         root_cause: rootCause.trim(),
         resolution: resolution.trim(),
         parts_replaced: validParts,
@@ -58,7 +60,14 @@ export function ResolveTicketForm({
           notes: notes.trim() || null,
         },
         report: report.trim() || undefined,
-      });
+      };
+
+      return directPassword
+        ? api.tickets.directResolve(ticket.id, {
+            ...payload,
+            password: directPassword,
+          })
+        : api.tickets.resolve(ticket.id, payload);
     },
     onSuccess: (resolved) => {
       void qc.invalidateQueries({ queryKey: ["tickets"] });
