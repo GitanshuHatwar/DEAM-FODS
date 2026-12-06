@@ -1,0 +1,53 @@
+services:
+  # FastAPI Backend (single worker required for in-memory SSE tap stream)
+  - type: web
+    name: deam-fods-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: CORS_ORIGIN
+        value: http://localhost:5173,https://auto-fix-zeta.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://(deam-fods-web(-[a-z0-9-]+)?\.onrender\.com|auto-fix(-[a-z0-9-]+)?\.vercel\.app)$
+      - key: MAX_IMAGE_BYTES
+        value: "1048576"
+
+  # Vite React Frontend (Static Site with SPA rewrite)
+  - type: web
+    name: deam-fods-web
+    runtime: static
+    rootDir: Client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: deam-fods-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_USE_MOCKS
+        value: "false"

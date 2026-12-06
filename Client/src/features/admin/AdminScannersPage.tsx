@@ -116,6 +116,7 @@ export function AdminScannersPage() {
 
         <Button
           variant="primary"
+          className="w-full sm:w-auto"
           leftIcon={<Plus className="h-4 w-4" />}
           onClick={() => setCreateOpen(true)}
         >
@@ -245,13 +246,14 @@ export function AdminScannersPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
+              className="w-full sm:w-auto"
               isLoading={createMutation.isPending}
             >
               Provision Scanner
@@ -288,13 +290,14 @@ export function AdminScannersPage() {
               className="input-field mt-1.5"
             />
           </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setEditTarget(null)}>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setEditTarget(null)}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
+              className="w-full sm:w-auto"
               isLoading={updateMutation.isPending}
             >
               Save Location

@@ -224,6 +224,7 @@ export function AdminUserDetailPage() {
             <Button
               type="submit"
               variant="primary"
+              className="w-full sm:w-auto"
               isLoading={updateMutation.isPending}
               leftIcon={<Save className="h-4 w-4" />}
             >
@@ -301,13 +302,14 @@ export function AdminUserDetailPage() {
             placeholder="New password (6+ characters)"
             className="input-field"
           />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setResetOpen(false)}>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setResetOpen(false)}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
+              className="w-full sm:w-auto"
               disabled={newPassword.length < 6}
               isLoading={resetPwdMutation.isPending}
             >

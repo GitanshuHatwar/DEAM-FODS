@@ -115,8 +115,8 @@ export function AdminDevicesPage() {
           </p>
         </div>
 
-        <Link to="/tech/devices/new">
-          <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />}>
+        <Link to="/tech/devices/new" className="w-full sm:w-auto">
+          <Button variant="primary" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />}>
             Register Equipment
           </Button>
         </Link>
@@ -156,97 +156,173 @@ export function AdminDevicesPage() {
           onRetry={() => refetch()}
         />
       ) : (
-        <Card padding="none" className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E5E7EB] bg-[#F8F6F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                <tr>
-                  <th className="px-5 py-3.5">Equipment</th>
-                  <th className="px-4 py-3.5">RFID UID</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Next Service</th>
-                  <th className="px-5 py-3.5 text-right">Lifecycle Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
-                {assets.map((asset) => {
-                  const isArchived = Boolean(asset.archived_at);
-                  return (
-                    <tr
-                      key={asset.rfid_uid}
-                      className="transition-colors hover:bg-[#F8F6F3]/65"
+        <>
+          {/* Mobile Card List */}
+          <div className="space-y-3 md:hidden">
+            {assets.map((asset) => {
+              const isArchived = Boolean(asset.archived_at);
+              return (
+                <Card key={asset.rfid_uid} padding="md" className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        to={`/tech/devices/${asset.rfid_uid}`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] hover:text-[#2E5D4B]"
+                      >
+                        <span className="truncate">{asset.name}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 text-[#6B7280]" />
+                      </Link>
+                      <p className="text-xs text-[#6B7280]">
+                        {asset.location} · {asset.model}
+                      </p>
+                    </div>
+                    <AssetStatusBadge
+                      status={asset.status}
+                      archived={isArchived}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                    <RfidChip uid={asset.rfid_uid} />
+                    <span>Next due: {formatLocalDate(asset.next_service_due)}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[#E5E7EB] pt-3">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="flex-1"
+                      leftIcon={<KeyRound className="h-3.5 w-3.5" />}
+                      onClick={() => setRekeyTarget(asset)}
                     >
-                      <td className="px-5 py-3.5">
-                        <Link
-                          to={`/tech/devices/${asset.rfid_uid}`}
-                          className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] hover:text-[#2E5D4B]"
-                        >
-                          <span>{asset.name}</span>
-                          <ExternalLink className="h-3 w-3 text-[#6B7280]" />
-                        </Link>
-                        <p className="text-xs text-[#6B7280]">
-                          {asset.location} · {asset.model}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <RfidChip uid={asset.rfid_uid} />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <AssetStatusBadge
-                          status={asset.status}
-                          archived={isArchived}
-                        />
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-[#6B7280]">
-                        {formatLocalDate(asset.next_service_due)}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<KeyRound className="h-3.5 w-3.5" />}
-                            onClick={() => setRekeyTarget(asset)}
-                          >
-                            Re-Key
-                          </Button>
-
-                          <Button
-                            variant={isArchived ? "mint" : "ghost"}
-                            size="sm"
-                            isLoading={archiveMutation.isPending}
-                            leftIcon={
-                              isArchived ? (
-                                <ArchiveRestore className="h-3.5 w-3.5" />
-                              ) : (
-                                <Archive className="h-3.5 w-3.5" />
-                              )
-                            }
-                            onClick={() => archiveMutation.mutate(asset)}
-                          >
-                            {isArchived ? "Restore" : "Archive"}
-                          </Button>
-
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Permanent delete (only if zero linked history)"
-                            onClick={() => {
-                              setBlockedMsg(null);
-                              setDeleteTarget(asset);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-[#DC6464]" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      Re-Key
+                    </Button>
+                    <Button
+                      variant={isArchived ? "mint" : "ghost"}
+                      size="sm"
+                      className="flex-1"
+                      isLoading={archiveMutation.isPending}
+                      leftIcon={
+                        isArchived ? (
+                          <ArchiveRestore className="h-3.5 w-3.5" />
+                        ) : (
+                          <Archive className="h-3.5 w-3.5" />
+                        )
+                      }
+                      onClick={() => archiveMutation.mutate(asset)}
+                    >
+                      {isArchived ? "Restore" : "Archive"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Permanent delete (only if zero linked history)"
+                      onClick={() => {
+                        setBlockedMsg(null);
+                        setDeleteTarget(asset);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
-        </Card>
+
+          {/* Desktop Table */}
+          <Card padding="none" className="hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E5E7EB] bg-[#F8F6F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <tr>
+                    <th className="px-5 py-3.5">Equipment</th>
+                    <th className="px-4 py-3.5">RFID UID</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5">Next Service</th>
+                    <th className="px-5 py-3.5 text-right">Lifecycle Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E7EB]">
+                  {assets.map((asset) => {
+                    const isArchived = Boolean(asset.archived_at);
+                    return (
+                      <tr
+                        key={asset.rfid_uid}
+                        className="transition-colors hover:bg-[#F8F6F3]/65"
+                      >
+                        <td className="px-5 py-3.5">
+                          <Link
+                            to={`/tech/devices/${asset.rfid_uid}`}
+                            className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] hover:text-[#2E5D4B]"
+                          >
+                            <span>{asset.name}</span>
+                            <ExternalLink className="h-3 w-3 text-[#6B7280]" />
+                          </Link>
+                          <p className="text-xs text-[#6B7280]">
+                            {asset.location} · {asset.model}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <RfidChip uid={asset.rfid_uid} />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <AssetStatusBadge
+                            status={asset.status}
+                            archived={isArchived}
+                          />
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[#6B7280]">
+                          {formatLocalDate(asset.next_service_due)}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              leftIcon={<KeyRound className="h-3.5 w-3.5" />}
+                              onClick={() => setRekeyTarget(asset)}
+                            >
+                              Re-Key
+                            </Button>
+
+                            <Button
+                              variant={isArchived ? "mint" : "ghost"}
+                              size="sm"
+                              isLoading={archiveMutation.isPending}
+                              leftIcon={
+                                isArchived ? (
+                                  <ArchiveRestore className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Archive className="h-3.5 w-3.5" />
+                                )
+                              }
+                              onClick={() => archiveMutation.mutate(asset)}
+                            >
+                              {isArchived ? "Restore" : "Archive"}
+                            </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Permanent delete (only if zero linked history)"
+                              onClick={() => {
+                                setBlockedMsg(null);
+                                setDeleteTarget(asset);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
       )}
 
       <AdminRekeyModal

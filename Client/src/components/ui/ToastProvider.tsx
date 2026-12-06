@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 z-[70] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-[70] mx-auto flex w-full max-w-sm flex-col gap-2.5 px-3 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:mx-0 sm:px-0"
         aria-live="polite"
       >
         <AnimatePresence>

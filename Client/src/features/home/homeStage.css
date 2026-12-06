@@ -232,10 +232,44 @@
 
 @media (max-width: 768px) {
   .rfid-fit {
-    transform: scale(0.5);
+    transform: scale(0.54);
   }
   .rfid-stage {
     height: 360px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rfid-stage {
+    height: 550px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+  .rfid-fit {
+    transform: scale(0.9);
+    transform-origin: top center;
+  }
+  .rfid-chip-float {
+    display: none;
+  }
+  .rfid-panel {
+    left: 0;
+    top: 248px;
+    width: 320px;
+    padding: 18px;
+    transform: translateZ(60px) !important;
+  }
+  .rfid-card-hover {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .rfid-stage {
+    height: 500px;
+  }
+  .rfid-fit {
+    transform: scale(0.78);
   }
 }
 
