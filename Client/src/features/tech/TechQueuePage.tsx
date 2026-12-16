@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
+import { useAuth } from "@/auth/AuthProvider";
 import { api } from "@/lib/api";
 import { partitionAndSortQueue } from "@/lib/priority";
 import { queryKeys } from "@/lib/queryClient";
@@ -15,15 +16,42 @@ import { cn } from "@/lib/utils";
 import { PriorityDistributionChart } from "@/components/charts/PriorityDistributionChart";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { CardListSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/ToastProvider";
+import type { Ticket } from "@/types/ticket";
 import { QueueTicketCard } from "./QueueTicketCard";
 
 export function TechQueuePage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const qc = useQueryClient();
+  const toast = useToast();
   const [tab, setTab] = useState<"active" | "resolved">("active");
   const [search, setSearch] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Ticket | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.tickets.remove(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["tickets"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "audit-log"] });
+      toast.success(
+        "Ticket deleted",
+        "Removed from the ticket log without affecting previous logs or device details.",
+      );
+      setDeleteTarget(null);
+    },
+    onError: (err) => {
+      toast.error(
+        "Delete failed",
+        err instanceof Error ? err.message : "Could not delete ticket.",
+      );
+    },
+  });
 
   const {
     data: tickets = [],
@@ -70,10 +98,10 @@ export function TechQueuePage() {
             Technician Operations
           </p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#0F172A]">
-            Non-Preemptive Priority Queue
+            Dynamic Job Queue
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
-            Active repairs remain pinned at the top while incoming faults rank below by criticality, safety risk, and aging.
+            Active repairs remain pinned at the top while incoming tasks dynamically arrange below by aggregate criticality score.
           </p>
         </div>
 
@@ -240,6 +268,7 @@ export function TechQueuePage() {
                     key={ticket.id}
                     ticket={ticket}
                     pinned
+                    onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
                   />
                 ))}
               </div>
@@ -270,6 +299,7 @@ export function TechQueuePage() {
                     key={ticket.id}
                     ticket={ticket}
                     rank={index + 1}
+                    onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
                   />
                 ))}
               </div>
@@ -285,10 +315,26 @@ export function TechQueuePage() {
       ) : (
         <div className="space-y-3">
           {filteredResolved.map((ticket) => (
-            <QueueTicketCard key={ticket.id} ticket={ticket} />
+            <QueueTicketCard
+              key={ticket.id}
+              ticket={ticket}
+              onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
+            />
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+        title={`Delete Ticket ${deleteTarget?.ticket_number ?? ""}?`}
+        description="This will only remove the submitted ticket from the ticket log and will not affect any other previous logs or device details."
+        confirmLabel="Delete Ticket"
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   );
 }

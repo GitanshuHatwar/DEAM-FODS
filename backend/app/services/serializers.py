@@ -1,4 +1,5 @@
 """Shared serializers that format DB rows into the exact JSON shapes expected by the React client."""
+import re
 from datetime import datetime, timezone
 from app.db import supabase
 from app.services.priority import compute_effective_priority
@@ -159,6 +160,19 @@ def serialize_ticket(
         )
         status_history = hist_res.data or []
 
+    work_disturbance = ticket.get("work_disturbance")
+    hardware_damage = ticket.get("hardware_damage")
+    agg_score = ticket.get("aggregate_criticality_score")
+    if work_disturbance is None or hardware_damage is None or agg_score is None:
+        m = re.search(
+            r"\[Criticality:\s*disturbance=(\d+)/5,\s*damage=(\d+)/3,\s*score=(\d+)\]",
+            ticket.get("description") or "",
+        )
+        if m:
+            work_disturbance = work_disturbance if work_disturbance is not None else int(m.group(1))
+            hardware_damage = hardware_damage if hardware_damage is not None else int(m.group(2))
+            agg_score = agg_score if agg_score is not None else float(m.group(3))
+
     return {
         "id": ticket_id,
         "ticket_number": format_ticket_number(ticket_id),
@@ -177,6 +191,9 @@ def serialize_ticket(
         "images": image_urls,
         "priority_score": effective_priority,
         "priority_override": ticket.get("priority_override"),
+        "work_disturbance": work_disturbance,
+        "hardware_damage": hardware_damage,
+        "aggregate_criticality_score": agg_score,
         "severity": severity,
         "triage": {
             "mode": triage_mode,

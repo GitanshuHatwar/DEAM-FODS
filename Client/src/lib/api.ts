@@ -245,12 +245,15 @@ export const api = {
             },
           ),
 
-    remove: (rfid: string): Promise<void> =>
+    remove: (rfid: string, force = false): Promise<void> =>
       isMockMode
-        ? mockApi.deleteAsset(rfid)
-        : request<void>(`/assets/${encodeURIComponent(normalizeRfid(rfid))}`, {
-            method: "DELETE",
-          }),
+        ? mockApi.deleteAsset(rfid, force)
+        : request<void>(
+            `/assets/${encodeURIComponent(normalizeRfid(rfid))}${force ? "?force=true" : ""}`,
+            {
+              method: "DELETE",
+            },
+          ),
   },
 
   tickets: {
@@ -272,6 +275,12 @@ export const api = {
       fd.append("description", input.description);
       fd.append("occurred_at", input.occurred_at);
       if (input.workstation) fd.append("workstation", input.workstation);
+      if (input.work_disturbance !== undefined) {
+        fd.append("work_disturbance", String(input.work_disturbance));
+      }
+      if (input.hardware_damage !== undefined) {
+        fd.append("hardware_damage", String(input.hardware_damage));
+      }
       input.images.forEach((file) => fd.append("images", file));
       return request<Ticket>("/tickets", { method: "POST", body: fd });
     },
@@ -304,6 +313,13 @@ export const api = {
         : request<Ticket>(`/tickets/${encodeURIComponent(id)}/direct-resolve`, {
             method: "POST",
             body: JSON.stringify(input),
+          }),
+
+    remove: (id: string): Promise<void> =>
+      isMockMode
+        ? mockApi.deleteTicket(id)
+        : request<void>(`/tickets/${encodeURIComponent(id)}`, {
+            method: "DELETE",
           }),
   },
 

@@ -1,4 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { api, ApiClientError, registerAuthHandlers } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { getSupabaseClient, isMockMode } from "@/lib/supabase";
@@ -46,9 +53,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isDeactivated, setIsDeactivated] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const hasUserRef = useRef(false);
 
-  const hydrateProfile = useCallback(async () => {
-    setIsLoading(true);
+  useEffect(() => {
+    hasUserRef.current = Boolean(user);
+  }, [user]);
+
+  const hydrateProfile = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
     setAuthError(null);
     try {
       const profile = await api.auth.me();
@@ -138,10 +152,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         if (!mounted) return;
+        if (event === "TOKEN_REFRESHED") {
+          return;
+        }
         if (session) {
-          void hydrateProfile();
+          void hydrateProfile({ silent: hasUserRef.current });
         } else {
           setUser(null);
           setIsDeactivated(false);

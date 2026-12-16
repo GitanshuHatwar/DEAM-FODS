@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -13,8 +13,10 @@ import {
   Radio,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   User,
 } from "lucide-react";
+import { useAuth } from "@/auth/AuthProvider";
 import { api } from "@/lib/api";
 import { formatLocalDate, formatLocalDateTime, isDateOverdue } from "@/lib/date";
 import { simulateRfidTap } from "@/lib/mocks/mockApi";
@@ -30,6 +32,7 @@ import {
 } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { CardListSkeleton } from "@/components/ui/Skeleton";
@@ -40,11 +43,34 @@ import { PriorityOverrideModal } from "./PriorityOverrideModal";
 
 export function TechTicketDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const navigate = useNavigate();
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [directResolveOpen, setDirectResolveOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [simulatingTap, setSimulatingTap] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
+
+  const deleteMutation = useMutation({
+    mutationFn: () => api.tickets.remove(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["tickets"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "audit-log"] });
+      toast.success(
+        "Ticket deleted",
+        "Removed from the ticket log without affecting any other previous logs or details.",
+      );
+      navigate("/tech");
+    },
+    onError: (err) => {
+      toast.error(
+        "Delete failed",
+        err instanceof Error ? err.message : "Could not delete ticket.",
+      );
+    },
+  });
 
   const {
     data: ticket,
@@ -178,16 +204,30 @@ export function TechTicketDetailPage() {
             </p>
           </div>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full sm:w-auto"
-            leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
-            onClick={() => setOverrideOpen(true)}
-            disabled={ticket.status === "resolved"}
-          >
-            Override Priority
-          </Button>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+              onClick={() => setOverrideOpen(true)}
+              disabled={ticket.status === "resolved"}
+            >
+              Override Priority
+            </Button>
+
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-1 text-[#DC6464] hover:bg-[#FEF2F2] sm:flex-none"
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => setDeleteConfirmOpen(true)}
+              >
+                Delete Ticket
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="mt-6 border-t border-[#E5E7EB] pt-6">
@@ -436,6 +476,16 @@ export function TechTicketDetailPage() {
         onClose={() => setDirectResolveOpen(false)}
         ticket={ticket}
         asset={asset}
+      />
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        title={`Delete Ticket ${ticket.ticket_number}?`}
+        description="This will only remove the submitted ticket from the ticket log and will not affect any other previous logs or device details."
+        confirmLabel="Delete Ticket"
+        isLoading={deleteMutation.isPending}
       />
     </div>
   );

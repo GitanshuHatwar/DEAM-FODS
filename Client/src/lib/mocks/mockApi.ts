@@ -24,7 +24,11 @@ import type {
   ResolveTicketInput,
   Ticket,
 } from "@/types/ticket";
-import { computeEffectivePriority, evaluateRuleBasedTriage } from "@/lib/priority";
+import {
+  computeAggregateCriticalityScore,
+  computeEffectivePriority,
+  evaluateRuleBasedTriage,
+} from "@/lib/priority";
 import { isValidRfidFormat, normalizeRfid } from "@/lib/rfid";
 import {
   fileToDataUrl,
@@ -595,7 +599,7 @@ export const mockApi: MockApiTransport = {
     return enrichAsset(asset);
   },
 
-  async deleteAsset(rfidRaw: string) {
+  async deleteAsset(rfidRaw: string, force = false) {
     await sleep(120);
     const actor = requireRole(["admin"]);
     const rfid = normalizeRfid(rfidRaw);
@@ -608,7 +612,7 @@ export const mockApi: MockApiTransport = {
       db.incidents.some((i) => i.asset_rfid === rfid) ||
       db.maintenanceLogs.some((m) => m.asset_rfid === rfid);
 
-    if (hasRecords) {
+    if (hasRecords && !force) {
       throwApiError(
         409,
         "has_linked_records",
@@ -616,11 +620,18 @@ export const mockApi: MockApiTransport = {
       );
     }
 
+    if (force) {
+      db.tickets = db.tickets.filter((t) => t.asset_rfid !== rfid);
+      db.incidents = db.incidents.filter((i) => i.asset_rfid !== rfid);
+      db.maintenanceLogs = db.maintenanceLogs.filter((m) => m.asset_rfid !== rfid);
+    }
+
     const removed = db.assets[idx];
     db.assets.splice(idx, 1);
     saveMockDb(db);
     appendAudit(actor, "device.deleted", "device", rfid, {
       from: { rfid_uid: rfid, name: removed.name },
+      force,
     });
   },
 
@@ -667,6 +678,13 @@ export const mockApi: MockApiTransport = {
       throwApiError(400, "too_many_images", "Maximum 2 fault photos allowed.");
     }
 
+    const workDisturbance = input.work_disturbance ?? 3;
+    const hardwareDamage = input.hardware_damage ?? 2;
+    const aggregateCriticalityScore = computeAggregateCriticalityScore(
+      workDisturbance,
+      hardwareDamage,
+    );
+
     const imageDataUrls = await Promise.all(input.images.map(fileToDataUrl));
     const { score, severity, triage } = evaluateRuleBasedTriage({
       title: input.title,
@@ -674,6 +692,8 @@ export const mockApi: MockApiTransport = {
       workstation: input.workstation,
       asset,
       hasImages: imageDataUrls.length > 0,
+      workDisturbance,
+      hardwareDamage,
     });
 
     const seq = db.nextTicketSeq++;
@@ -697,6 +717,9 @@ export const mockApi: MockApiTransport = {
       images: imageDataUrls,
       priority_score: score,
       priority_override: null,
+      work_disturbance: workDisturbance,
+      hardware_damage: hardwareDamage,
+      aggregate_criticality_score: aggregateCriticalityScore,
       severity,
       triage,
       started_at: null,
@@ -857,6 +880,21 @@ export const mockApi: MockApiTransport = {
       saveMockDb(db);
     }
     return this.resolveTicket(id, input);
+  },
+
+  async deleteTicket(id: string) {
+    await sleep(120);
+    const actor = requireRole(["admin"]);
+    const db = getMockDb();
+    const idx = db.tickets.findIndex((t) => t.id === id);
+    if (idx === -1) {
+      throwApiError(404, "not_found", "Ticket not found.");
+    }
+    const [removed] = db.tickets.splice(idx, 1);
+    saveMockDb(db);
+    appendAudit(actor, "ticket.deleted", "ticket", id, {
+      from: { ticket_number: removed.ticket_number, title: removed.title },
+    });
   },
 
   async getLatestTap() {

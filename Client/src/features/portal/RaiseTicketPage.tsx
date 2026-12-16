@@ -5,11 +5,14 @@ import { ArrowLeft, Send } from "lucide-react";
 import { api } from "@/lib/api";
 import { toLocalDateTimeInputValue } from "@/lib/date";
 import type { CompressedImageResult } from "@/lib/imageCompression";
+import { computeAggregateCriticalityScore } from "@/lib/priority";
 import { queryKeys } from "@/lib/queryClient";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { Asset } from "@/types/asset";
+import type { HardwareDamageLevel, WorkDisturbanceLevel } from "@/types/ticket";
 import { DeviceSelector } from "./DeviceSelector";
 import { ImageDropzone } from "./ImageDropzone";
 
@@ -18,6 +21,28 @@ const EXAMPLE_ISSUES = [
   "Monitor No Signal",
   "Abnormal Noise / Heat",
   "Calibration Drift",
+];
+
+const WORK_DISTURBANCE_OPTIONS: Array<{
+  value: WorkDisturbanceLevel;
+  label: string;
+  hint: string;
+}> = [
+  { value: 1, label: "1 · Minimal", hint: "Work continues normally" },
+  { value: 2, label: "2 · Minor", hint: "Slight slowdown" },
+  { value: 3, label: "3 · Moderate", hint: "Workaround needed" },
+  { value: 4, label: "4 · Major", hint: "Most tasks blocked" },
+  { value: 5, label: "5 · Work Stopped", hint: "Complete halt" },
+];
+
+const HARDWARE_DAMAGE_OPTIONS: Array<{
+  value: HardwareDamageLevel;
+  label: string;
+  hint: string;
+}> = [
+  { value: 1, label: "1 · Minor", hint: "Cosmetic / low risk" },
+  { value: 2, label: "2 · Moderate", hint: "Needs repair soon" },
+  { value: 3, label: "3 · Severe Damage", hint: "Critical hardware failure" },
 ];
 
 export function RaiseTicketPage() {
@@ -32,8 +57,17 @@ export function RaiseTicketPage() {
     toLocalDateTimeInputValue(),
   );
   const [description, setDescription] = useState("");
+  const [workDisturbance, setWorkDisturbance] =
+    useState<WorkDisturbanceLevel>(3);
+  const [hardwareDamage, setHardwareDamage] =
+    useState<HardwareDamageLevel>(1);
   const [images, setImages] = useState<CompressedImageResult[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const aggregateCriticalityScore = computeAggregateCriticalityScore(
+    workDisturbance,
+    hardwareDamage,
+  );
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -50,6 +84,8 @@ export function RaiseTicketPage() {
         description,
         occurred_at: occurredIso,
         workstation: workstation.trim() || undefined,
+        work_disturbance: workDisturbance,
+        hardware_damage: hardwareDamage,
         images: images.map((i) => i.file),
       });
     },
@@ -81,7 +117,7 @@ export function RaiseTicketPage() {
     }
     if (description.trim().length < 10) {
       setFormError(
-        "Step 3: Please describe the observed symptoms (at least 10 characters).",
+        "Step 4: Please describe the observed symptoms (at least 10 characters).",
       );
       return;
     }
@@ -218,11 +254,134 @@ export function RaiseTicketPage() {
           </div>
         </Card>
 
-        {/* Section 3: Describe the Fault & Optional Photo */}
+        {/* Section 3: Device Criticality Rating */}
+        <Card padding="lg">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2E5D4B] text-xs font-bold text-white">
+                3
+              </span>
+              <div>
+                <h2 className="text-base font-semibold text-[#0F172A]">
+                  Device Criticality Rating
+                </h2>
+                <p className="text-xs text-[#6B7280]">
+                  Rate operational disturbance and hardware damage to compute your ticket&apos;s aggregate criticality score.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2E5D4B]/25 bg-[#E8F3EF] px-3 py-1.5 text-right">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#2E5D4B]">
+                Aggregate Score
+              </p>
+              <p className="font-mono text-lg font-bold text-[#0F172A]">
+                {aggregateCriticalityScore}
+                <span className="text-xs font-normal text-[#6B7280]">/100</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            {/* Scale 1: Work Stopped / Disturbance (1-5, higher weightage) */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase tracking-wide text-[#0F172A]">
+                  1. Work Stopped / Disturbance (1–5) *
+                </label>
+                <span className="rounded-full bg-[#E8F3EF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2E5D4B]">
+                  Higher Weightage (70% max)
+                </span>
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-5">
+                {WORK_DISTURBANCE_OPTIONS.map((opt) => {
+                  const selected = workDisturbance === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setWorkDisturbance(opt.value)}
+                      aria-pressed={selected}
+                      className={cn(
+                        "rounded-xl border p-2.5 text-left transition-all",
+                        selected
+                          ? "border-[#2E5D4B] bg-[#E8F3EF] ring-1 ring-[#2E5D4B]/30"
+                          : "border-[#E5E7EB] bg-white hover:border-[#2E5D4B]/40",
+                      )}
+                    >
+                      <p
+                        className={cn(
+                          "text-xs font-bold",
+                          selected ? "text-[#2E5D4B]" : "text-[#0F172A]",
+                        )}
+                      >
+                        {opt.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#6B7280]">
+                        {opt.hint}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Scale 2: Hardware Criticality Damage (1-3, lower priority) */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase tracking-wide text-[#0F172A]">
+                  2. Hardware Criticality / Damage (1–3) *
+                </label>
+                <span className="rounded-full bg-[#F8F6F3] border border-[#E5E7EB] px-2.5 py-0.5 text-[11px] font-medium text-[#6B7280]">
+                  Lower Priority (30% max)
+                </span>
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {HARDWARE_DAMAGE_OPTIONS.map((opt) => {
+                  const selected = hardwareDamage === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setHardwareDamage(opt.value)}
+                      aria-pressed={selected}
+                      className={cn(
+                        "rounded-xl border p-3 text-left transition-all",
+                        selected
+                          ? opt.value === 3
+                            ? "border-[#DC6464] bg-[#FEF2F2] ring-1 ring-[#DC6464]/30"
+                            : "border-[#2E5D4B] bg-[#E8F3EF] ring-1 ring-[#2E5D4B]/30"
+                          : "border-[#E5E7EB] bg-white hover:border-[#2E5D4B]/40",
+                      )}
+                    >
+                      <p
+                        className={cn(
+                          "text-xs font-bold",
+                          selected
+                            ? opt.value === 3
+                              ? "text-[#b94444]"
+                              : "text-[#2E5D4B]"
+                            : "text-[#0F172A]",
+                        )}
+                      >
+                        {opt.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#6B7280]">
+                        {opt.hint}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Section 4: Describe the Fault & Optional Photo */}
         <Card padding="lg">
           <div className="mb-4 flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2E5D4B] text-xs font-bold text-white">
-              3
+              4
             </span>
             <div>
               <h2 className="text-base font-semibold text-[#0F172A]">

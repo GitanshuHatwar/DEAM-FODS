@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, MapPin, Plus, Search, Wrench } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -20,16 +21,40 @@ import type { TicketStatus } from "@/types/ticket";
 type FilterValue = "all" | TicketStatus;
 
 const FILTERS: Array<{ value: FilterValue; label: string }> = [
-  { value: "all", label: "All" },
   { value: "pending_review", label: "Pending Review" },
   { value: "under_review", label: "Under Review" },
   { value: "resolved", label: "Resolved" },
+  { value: "all", label: "All" },
 ];
+
+const SLIDE_VARIANTS = {
+  enter: (dir: number) => ({
+    x: dir > 0 ? 40 : -40,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (dir: number) => ({
+    x: dir > 0 ? -40 : 40,
+    opacity: 0,
+  }),
+};
 
 export function MyTicketsPage() {
   const { user } = useAuth();
-  const [filter, setFilter] = useState<FilterValue>("all");
+  const [filter, setFilter] = useState<FilterValue>("pending_review");
+  const [direction, setDirection] = useState(1);
   const [search, setSearch] = useState("");
+
+  const handleFilterChange = (next: FilterValue) => {
+    if (next === filter) return;
+    const currentIdx = FILTERS.findIndex((f) => f.value === filter);
+    const nextIdx = FILTERS.findIndex((f) => f.value === next);
+    setDirection(nextIdx >= currentIdx ? 1 : -1);
+    setFilter(next);
+  };
 
   const {
     data: tickets = [],
@@ -88,26 +113,29 @@ export function MyTicketsPage() {
 
       {/* Filters & Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setFilter(f.value)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all",
-                filter === f.value
-                  ? "border-[#2E5D4B] bg-[#E8F3EF] text-[#2E5D4B] font-semibold"
-                  : "border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#0F172A]",
-              )}
-            >
-              <span>{f.label}</span>
-              <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F172A]">
-                {counts[f.value]}
-              </span>
-            </button>
-          ))}
-        </div>
+        <nav aria-label="Ticket status tabs" className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => {
+            const active = filter === f.value;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => handleFilterChange(f.value)}
+                className={cn(
+                  "relative inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all",
+                  active
+                    ? "border-[#2E5D4B] bg-[#E8F3EF] text-[#2E5D4B] font-semibold"
+                    : "border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#0F172A]",
+                )}
+              >
+                <span>{f.label}</span>
+                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F172A]">
+                  {counts[f.value]}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
 
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#6B7280]" />
@@ -121,88 +149,122 @@ export function MyTicketsPage() {
         </div>
       </div>
 
-      {/* Content */}
-      {isLoading ? (
-        <CardListSkeleton count={3} />
-      ) : isError ? (
-        <ErrorState
-          message={error instanceof Error ? error.message : "Could not load your tickets."}
-          onRetry={() => refetch()}
-        />
-      ) : visibleTickets.length === 0 ? (
-        <EmptyState
-          icon={<Wrench className="h-6 w-6" />}
-          title={tickets.length === 0 ? "No fault reports yet" : "No matching tickets"}
-          description={
-            tickets.length === 0
-              ? "When an equipment fault occurs at your bench or workstation, report it here for immediate prioritization."
-              : "Try clearing your search or switching status filters."
-          }
-          action={
-            tickets.length === 0 ? (
-              <Link to="/portal/new">
-                <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />}>
-                  Submit First Ticket
-                </Button>
-              </Link>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="space-y-4">
-          {visibleTickets.map((ticket) => (
-            <Link
-              key={ticket.id}
-              to={`/portal/tickets/${ticket.id}`}
-              className="block group"
-            >
-              <Card
-                padding="md"
-                className="transition-all duration-150 group-hover:border-[#2E5D4B]/40 group-hover:shadow-md"
-              >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#2E5D4B]">
-                        {ticket.ticket_number}
-                      </span>
-                      <TicketStatusBadge status={ticket.status} />
-                      <RfidChip uid={ticket.asset_rfid} />
-                    </div>
-
-                    <h2 className="text-base font-semibold text-[#0F172A] group-hover:text-[#2E5D4B] transition-colors">
-                      {ticket.title}
-                    </h2>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280]">
-                      <span className="font-medium text-[#0F172A]">
-                        {ticket.asset_name}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {ticket.asset_location}
-                      </span>
-                      <span>
-                        Reported {formatLocalDateTime(ticket.created_at)} (
-                        {formatRelativeAge(ticket.created_at)} ago)
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="w-full lg:w-72 shrink-0">
-                    <TicketStepper status={ticket.status} compact />
-                  </div>
-
-                  <div className="hidden items-center text-xs font-semibold text-[#2E5D4B] lg:flex">
-                    <span>Details</span>
-                    <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          ))}
+      {/* Main Content with Sliding Page Effect */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-[#0F172A]">
+              {FILTERS.find((f) => f.value === filter)?.label}
+            </h2>
+            <p className="text-xs text-[#6B7280]">
+              Showing {visibleTickets.length} of {counts[filter]} ticket{counts[filter] === 1 ? "" : "s"}
+            </p>
+          </div>
         </div>
-      )}
+
+        {isLoading ? (
+          <CardListSkeleton count={3} />
+        ) : isError ? (
+          <ErrorState
+            message={error instanceof Error ? error.message : "Could not load your tickets."}
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={filter}
+                custom={direction}
+                variants={SLIDE_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {visibleTickets.length === 0 ? (
+                  <EmptyState
+                    icon={<Wrench className="h-6 w-6" />}
+                    title={tickets.length === 0 ? "No fault reports yet" : "No matching tickets"}
+                    description={
+                      tickets.length === 0
+                        ? "When an equipment fault occurs at your bench or workstation, report it here for immediate prioritization."
+                        : "Try clearing your search or switching status filters."
+                    }
+                    action={
+                      tickets.length === 0 ? (
+                        <Link to="/portal/new">
+                          <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />}>
+                            Submit First Ticket
+                          </Button>
+                        </Link>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {visibleTickets.map((ticket) => (
+                      <Link
+                        key={ticket.id}
+                        to={`/portal/tickets/${ticket.id}`}
+                        className="block group"
+                      >
+                        <Card
+                          padding="md"
+                          className="transition-all duration-150 group-hover:border-[#2E5D4B]/40 group-hover:shadow-md"
+                        >
+                          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-semibold text-[#2E5D4B]">
+                                  {ticket.ticket_number}
+                                </span>
+                                <TicketStatusBadge status={ticket.status} />
+                                <RfidChip uid={ticket.asset_rfid} />
+                                {ticket.aggregate_criticality_score !== undefined && (
+                                  <span className="rounded-full border border-[#2E5D4B]/25 bg-[#E8F3EF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#2E5D4B]">
+                                    Score: {ticket.aggregate_criticality_score}/100
+                                  </span>
+                                )}
+                              </div>
+
+                              <h3 className="text-base font-semibold text-[#0F172A] group-hover:text-[#2E5D4B] transition-colors">
+                                {ticket.title}
+                              </h3>
+
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280]">
+                                <span className="font-medium text-[#0F172A]">
+                                  {ticket.asset_name}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="h-3.5 w-3.5" />
+                                  {ticket.asset_location}
+                                </span>
+                                <span>
+                                  Reported {formatLocalDateTime(ticket.created_at)} (
+                                  {formatRelativeAge(ticket.created_at)} ago)
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="w-full lg:w-72 shrink-0">
+                              <TicketStepper status={ticket.status} compact />
+                            </div>
+
+                            <div className="hidden items-center text-xs font-semibold text-[#2E5D4B] lg:flex">
+                              <span>Details</span>
+                              <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                            </div>
+                          </div>
+                        </Card>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

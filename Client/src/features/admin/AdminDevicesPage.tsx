@@ -76,11 +76,12 @@ export function AdminDevicesPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (rfid: string) => api.assets.remove(rfid),
+    mutationFn: (rfid: string) => api.assets.remove(rfid, true),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["assets"] });
+      void qc.invalidateQueries({ queryKey: ["tickets"] });
       void qc.invalidateQueries({ queryKey: ["admin", "audit-log"] });
-      toast.success("Device deleted permanently");
+      toast.success("Device removed from database");
       setDeleteTarget(null);
       setBlockedMsg(null);
     },
@@ -216,13 +217,15 @@ export function AdminDevicesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      title="Permanent delete (only if zero linked history)"
+                      className="text-[#DC6464] hover:bg-[#FEF2F2]"
+                      title="Remove device from database"
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                       onClick={() => {
                         setBlockedMsg(null);
                         setDeleteTarget(asset);
                       }}
                     >
-                      <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                      Remove
                     </Button>
                   </div>
                 </Card>
@@ -305,13 +308,15 @@ export function AdminDevicesPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              title="Permanent delete (only if zero linked history)"
+                              className="text-[#DC6464] hover:bg-[#FEF2F2]"
+                              title="Remove device from database"
+                              leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                               onClick={() => {
                                 setBlockedMsg(null);
                                 setDeleteTarget(asset);
                               }}
                             >
-                              <Trash2 className="h-4 w-4 text-[#DC6464]" />
+                              Remove
                             </Button>
                           </div>
                         </td>
@@ -339,9 +344,9 @@ export function AdminDevicesPage() {
         onConfirm={() => {
           if (deleteTarget) deleteMutation.mutate(deleteTarget.rfid_uid);
         }}
-        title={`Permanently Delete ${deleteTarget?.name ?? "Device"}?`}
-        description="Permanent deletion removes the device completely. Devices with any past tickets, incidents, or maintenance logs cannot be deleted and must be archived instead."
-        confirmLabel="Delete Permanently"
+        title={`Remove ${deleteTarget?.name ?? "Device"} from Database?`}
+        description="This will permanently remove the registered device and any linked tickets, incidents, and maintenance logs from the database. This action cannot be undone."
+        confirmLabel="Remove from Database"
         isLoading={deleteMutation.isPending}
         blockedMessage={blockedMsg}
         fallbackAction={

@@ -7,8 +7,9 @@ import {
   Pin,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
 } from "lucide-react";
-import { computeEffectivePriority } from "@/lib/priority";
+import { computeDynamicQueueScore } from "@/lib/priority";
 import { formatRelativeAge } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import {
@@ -23,12 +24,17 @@ export function QueueTicketCard({
   ticket,
   rank,
   pinned = false,
+  onDelete,
 }: {
   ticket: Ticket;
   rank?: number;
   pinned?: boolean;
+  onDelete?: (ticket: Ticket) => void;
 }) {
-  const effectiveScore = computeEffectivePriority(ticket);
+  const queueScore = computeDynamicQueueScore(ticket);
+  const hasAggregateScore =
+    ticket.aggregate_criticality_score !== null &&
+    ticket.aggregate_criticality_score !== undefined;
 
   return (
     <Link to={`/tech/tickets/${ticket.id}`} className="block group">
@@ -69,6 +75,18 @@ export function QueueTicketCard({
                 </Badge>
               )}
 
+              {ticket.work_disturbance !== undefined && (
+                <Badge tone="neutral">
+                  Disturbance {ticket.work_disturbance}/5
+                </Badge>
+              )}
+
+              {ticket.hardware_damage !== undefined && (
+                <Badge tone={ticket.hardware_damage === 3 ? "error" : "neutral"}>
+                  Damage {ticket.hardware_damage}/3
+                </Badge>
+              )}
+
               <Badge tone="neutral">
                 <Sparkles className="h-3 w-3 text-[#2E5D4B]" />
                 {ticket.triage.mode === "gemini" ? "AI Triage" : "Rule-Based"}
@@ -100,11 +118,13 @@ export function QueueTicketCard({
           <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] pt-3 sm:border-t-0 sm:pt-0 sm:justify-end">
             <div className="text-left sm:text-right">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                Effective Priority
+                {hasAggregateScore && ticket.priority_override === null
+                  ? "Aggregate Criticality"
+                  : "Effective Priority"}
               </p>
               <div className="mt-0.5 flex items-center gap-1.5 sm:justify-end">
                 <span className="font-mono text-xl font-bold text-[#0F172A]">
-                  {effectiveScore.toFixed(1)}
+                  {queueScore.toFixed(1)}
                 </span>
                 {ticket.priority_override !== null && (
                   <span
@@ -117,6 +137,22 @@ export function QueueTicketCard({
                 )}
               </div>
             </div>
+
+            {onDelete && (
+              <button
+                type="button"
+                title="Delete ticket from log"
+                aria-label={`Delete ticket ${ticket.ticket_number}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onDelete(ticket);
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DC6464]/30 bg-white text-[#DC6464] transition-colors hover:bg-[#FEF2F2]"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
 
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8F6F3] text-[#2E5D4B] transition-colors group-hover:bg-[#2E5D4B] group-hover:text-white">
               <ArrowRight className="h-4 w-4" />

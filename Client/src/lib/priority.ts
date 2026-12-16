@@ -32,6 +32,44 @@ export function computeEffectivePriority(
   return Number((base + agingBonus).toFixed(1));
 }
 
+/**
+ * Computes the Aggregate Criticality Score (0-100) from the two user-rated scales:
+ * 1. Work Stopped / Disturbance (1-5): higher weightage (14 pts per level, max 70)
+ * 2. Hardware Criticality Damage (1-3, 3 = severe): lower priority than work stopped (10 pts per level, max 30)
+ */
+export function computeAggregateCriticalityScore(
+  workDisturbance: number,
+  hardwareDamage: number,
+): number {
+  const disturbance = Math.min(5, Math.max(1, Math.round(workDisturbance)));
+  const damage = Math.min(3, Math.max(1, Math.round(hardwareDamage)));
+  return Math.min(100, disturbance * 14 + damage * 10);
+}
+
+/**
+ * Computes the score used to dynamically arrange the technician job queue.
+ * Respects manual priority_override first, then aggregate_criticality_score,
+ * falling back to computeEffectivePriority when aggregate score is absent.
+ */
+export function computeDynamicQueueScore(
+  ticket: Pick<
+    Ticket,
+    "priority_score" | "priority_override" | "created_at" | "aggregate_criticality_score"
+  >,
+  nowMs = Date.now(),
+): number {
+  if (ticket.priority_override !== null && ticket.priority_override !== undefined) {
+    return Number(ticket.priority_override.toFixed(1));
+  }
+  if (
+    ticket.aggregate_criticality_score !== null &&
+    ticket.aggregate_criticality_score !== undefined
+  ) {
+    return Number(ticket.aggregate_criticality_score.toFixed(1));
+  }
+  return computeEffectivePriority(ticket, nowMs);
+}
+
 export function deriveSeverityFromScore(score: number): TicketSeverity {
   if (score >= 80) return "critical";
   if (score >= 60) return "high";
@@ -49,6 +87,8 @@ export function evaluateRuleBasedTriage(params: {
   workstation?: string;
   asset: Pick<Asset, "criticality" | "next_service_due">;
   hasImages: boolean;
+  workDisturbance?: number;
+  hardwareDamage?: number;
   nowMs?: number;
 }): { score: number; severity: TicketSeverity; triage: TriageMetadata } {
   const nowMs = params.nowMs ?? Date.now();
@@ -105,7 +145,27 @@ export function evaluateRuleBasedTriage(params: {
   }
 
   const rawScore = criticalityPts + faultPts + impactPts + photoPts + overduePts;
-  const score = Math.min(100, Math.max(0, rawScore));
+  let score = Math.min(100, Math.max(0, rawScore));
+  if (
+    params.workDisturbance !== undefined &&
+    params.hardwareDamage !== undefined
+  ) {
+    const aggScore = computeAggregateCriticalityScore(
+      params.workDisturbance,
+      params.hardwareDamage,
+    );
+    factors.unshift(
+      {
+        label: `Work Stopped / Disturbance (${params.workDisturbance}/5 × 14)`,
+        points: params.workDisturbance * 14,
+      },
+      {
+        label: `Hardware Criticality Damage (${params.hardwareDamage}/3 × 10)`,
+        points: params.hardwareDamage * 10,
+      },
+    );
+    score = Math.min(100, Math.max(0, Math.round(aggScore * 0.7 + score * 0.3)));
+  }
   const severity = deriveSeverityFromScore(score);
 
   return {
@@ -149,6 +209,9 @@ export function partitionAndSortQueue(
   const waitingQueue = tickets
     .filter((t) => t.status === "pending_review")
     .sort((a, b) => {
+      const queueDiff =
+        computeDynamicQueueScore(b, nowMs) - computeDynamicQueueScore(a, nowMs);
+      if (Math.abs(queueDiff) > 0.001) return queueDiff;
       const diff =
         computeEffectivePriority(b, nowMs) - computeEffectivePriority(a, nowMs);
       if (Math.abs(diff) > 0.001) return diff;

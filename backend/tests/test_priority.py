@@ -1,7 +1,11 @@
 """Unit tests for priority scoring functions."""
 import pytest
 from datetime import datetime, timezone, timedelta
-from app.services.priority import compute_base_priority, compute_effective_priority
+from app.services.priority import (
+    compute_aggregate_criticality_score,
+    compute_base_priority,
+    compute_effective_priority,
+)
 
 
 class TestBasePriority:
@@ -74,3 +78,15 @@ class TestEffectivePriority:
         created = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1)
         result = compute_effective_priority(50.0, created, override=None)
         assert result > 50.0
+
+
+class TestAggregateCriticalityScore:
+    def test_work_disturbance_has_higher_weight_than_hardware_damage(self):
+        high_work = compute_aggregate_criticality_score(5, 1)
+        high_damage = compute_aggregate_criticality_score(1, 3)
+        assert high_work == pytest.approx(80.0)
+        assert high_damage == pytest.approx(44.0)
+        assert high_work > high_damage
+
+    def test_max_score_is_100(self):
+        assert compute_aggregate_criticality_score(5, 3) == pytest.approx(100.0)

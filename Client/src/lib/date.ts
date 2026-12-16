@@ -52,6 +52,33 @@ export function isDateOverdue(isoDate: string | null | undefined): boolean {
   return targetMs < Date.now();
 }
 
+export type DeviceDeadlineState =
+  | "expired_or_failed"
+  | "near_deadline"
+  | "normal";
+
+export function getDeviceDeadlineState(
+  asset: { status?: string; next_service_due?: string | null },
+  nowMs = Date.now(),
+  nearDays = 7,
+): DeviceDeadlineState {
+  if (asset.status === "under_maintenance") {
+    return "expired_or_failed";
+  }
+  if (asset.next_service_due) {
+    const dueMs = new Date(asset.next_service_due).getTime();
+    if (!Number.isNaN(dueMs)) {
+      if (dueMs < nowMs) {
+        return "expired_or_failed";
+      }
+      if (dueMs <= nowMs + nearDays * 86_400_000) {
+        return "near_deadline";
+      }
+    }
+  }
+  return "normal";
+}
+
 export function toLocalDateTimeInputValue(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;

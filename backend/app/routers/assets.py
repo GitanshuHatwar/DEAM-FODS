@@ -271,18 +271,29 @@ def rekey_asset(rfid: str, body: RekeyBody, user: UserProfile = Depends(require_
 
 
 @router.delete("/{rfid}", status_code=204)
-def delete_asset(rfid: str, user: UserProfile = Depends(require_admin)):
+def delete_asset(rfid: str, force: bool = False, user: UserProfile = Depends(require_admin)):
     rfid = normalize_rfid(rfid)
     asset = _assert_asset_exists(rfid)
-    for table, col in [("tickets", "asset_rfid"), ("incidents", "asset_rfid"), ("maintenance_logs", "asset_rfid")]:
-        res = supabase.table(table).select("id").eq(col, rfid).limit(1).execute()
-        if res.data:
-            raise HTTPException(
-                409,
-                detail={"error": {"code": "has_linked_records", "message": f"Asset has linked {table}. Archive it instead."}},
-            )
+    if not force:
+        for table, col in [("tickets", "asset_rfid"), ("incidents", "asset_rfid"), ("maintenance_logs", "asset_rfid")]:
+            res = supabase.table(table).select("id").eq(col, rfid).limit(1).execute()
+            if res.data:
+                raise HTTPException(
+                    409,
+                    detail={"error": {"code": "has_linked_records", "message": f"Asset has linked {table}. Archive it instead."}},
+                )
+    else:
+        ticket_rows = supabase.table("tickets").select("id").eq("asset_rfid", rfid).execute()
+        ticket_ids = [r["id"] for r in (ticket_rows.data or [])]
+        if ticket_ids:
+            for tid in ticket_ids:
+                supabase.table("ticket_images").delete().eq("ticket_id", tid).execute()
+                supabase.table("ticket_status_history").delete().eq("ticket_id", tid).execute()
+        supabase.table("maintenance_logs").delete().eq("asset_rfid", rfid).execute()
+        supabase.table("incidents").delete().eq("asset_rfid", rfid).execute()
+        supabase.table("tickets").delete().eq("asset_rfid", rfid).execute()
     img_res = supabase.table("asset_images").select("storage_path").eq("asset_rfid", rfid).execute()
     for img in img_res.data or []:
         delete_file(ASSET_BUCKET, img["storage_path"])
     supabase.table("assets").delete().eq("rfid_uid", rfid).execute()
-    log_action(user, "device.deleted", "device", rfid, {"name": asset["name"]})
+    log_action(user, "device.deleted", "device", rfid, {"name": asset["name"], "force": force})

@@ -6,6 +6,10 @@ export type TicketSeverity = "critical" | "high" | "medium" | "low";
 
 export type TriageMode = "rule_based" | "gemini" | "fallback";
 
+export type WorkDisturbanceLevel = 1 | 2 | 3 | 4 | 5;
+
+export type HardwareDamageLevel = 1 | 2 | 3;
+
 export interface TicketStatusHistoryEntry {
   id: string;
   ticket_id: string;
@@ -60,6 +64,9 @@ export interface Ticket {
   images: string[];
   priority_score: number;
   priority_override: number | null;
+  work_disturbance?: WorkDisturbanceLevel;
+  hardware_damage?: HardwareDamageLevel;
+  aggregate_criticality_score?: number;
   severity: TicketSeverity;
   triage: TriageMetadata;
   started_at: string | null;
@@ -78,6 +85,8 @@ export interface CreateTicketInput {
   description: string;
   occurred_at: string;
   workstation?: string;
+  work_disturbance?: WorkDisturbanceLevel;
+  hardware_damage?: HardwareDamageLevel;
   images: File[];
 }
 

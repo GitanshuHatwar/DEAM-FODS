@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeAggregateCriticalityScore,
+  computeDynamicQueueScore,
   computeEffectivePriority,
   evaluateRuleBasedTriage,
   partitionAndSortQueue,
 } from "@/lib/priority";
+import { getDeviceDeadlineState } from "@/lib/date";
 import type { Ticket } from "@/types/ticket";
 
 const makeTicket = (overrides: Partial<Ticket>): Ticket => ({
@@ -103,5 +106,60 @@ describe("Priority Queue & Non-Preemptive Invariant", () => {
     expect(res.triage.safety_risk).toBe(true);
     expect(res.score).toBeLessThanOrEqual(100);
     expect(res.severity).toBe("critical");
+  });
+
+  it("weights work disturbance (1-5) higher than hardware damage (1-3) in aggregate score", () => {
+    const highWorkLowDamage = computeAggregateCriticalityScore(5, 1);
+    const lowWorkHighDamage = computeAggregateCriticalityScore(1, 3);
+    expect(highWorkLowDamage).toBe(80);
+    expect(lowWorkHighDamage).toBe(44);
+    expect(highWorkLowDamage).toBeGreaterThan(lowWorkHighDamage);
+    expect(computeAggregateCriticalityScore(5, 3)).toBe(100);
+  });
+
+  it("sorts waitingQueue dynamically by aggregate_criticality_score", () => {
+    const tLow = makeTicket({
+      id: "tkt-low",
+      status: "pending_review",
+      aggregate_criticality_score: 44,
+      priority_score: 90,
+    });
+    const tHigh = makeTicket({
+      id: "tkt-high",
+      status: "pending_review",
+      aggregate_criticality_score: 80,
+      priority_score: 40,
+    });
+    expect(computeDynamicQueueScore(tHigh, nowMs)).toBe(80);
+    const result = partitionAndSortQueue([tLow, tHigh], nowMs);
+    expect(result.waitingQueue.map((t) => t.id)).toEqual(["tkt-high", "tkt-low"]);
+  });
+
+  it("classifies device deadline states for near deadline, expired, and failed", () => {
+    const baseNow = new Date("2026-12-17T00:00:00Z").getTime();
+    expect(
+      getDeviceDeadlineState(
+        { status: "active", next_service_due: "2026-12-20" },
+        baseNow,
+      ),
+    ).toBe("near_deadline");
+    expect(
+      getDeviceDeadlineState(
+        { status: "active", next_service_due: "2026-12-10" },
+        baseNow,
+      ),
+    ).toBe("expired_or_failed");
+    expect(
+      getDeviceDeadlineState(
+        { status: "under_maintenance", next_service_due: "2027-01-15" },
+        baseNow,
+      ),
+    ).toBe("expired_or_failed");
+    expect(
+      getDeviceDeadlineState(
+        { status: "active", next_service_due: "2027-01-15" },
+        baseNow,
+      ),
+    ).toBe("normal");
   });
 });

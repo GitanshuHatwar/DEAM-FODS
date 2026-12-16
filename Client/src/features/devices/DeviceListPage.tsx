@@ -10,8 +10,13 @@ import {
   Search,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { formatLocalDate, isDateOverdue } from "@/lib/date";
+import {
+  formatLocalDate,
+  getDeviceDeadlineState,
+  isDateOverdue,
+} from "@/lib/date";
 import { queryKeys } from "@/lib/queryClient";
+import { cn } from "@/lib/utils";
 import { AssetStatusBadge, Badge, RfidChip } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -138,6 +143,9 @@ export function DeviceListPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {assets.map((asset) => {
             const overdue = isDateOverdue(asset.next_service_due);
+            const deadlineState = getDeviceDeadlineState(asset);
+            const isNearDeadline = deadlineState === "near_deadline";
+            const isExpiredOrFailed = deadlineState === "expired_or_failed";
             return (
               <Link
                 key={asset.rfid_uid}
@@ -146,17 +154,34 @@ export function DeviceListPage() {
               >
                 <Card
                   padding="md"
-                  className="h-full transition-all duration-150 group-hover:border-[#2E5D4B]/45 group-hover:shadow-md"
+                  className={cn(
+                    "h-full transition-all duration-150 group-hover:shadow-md",
+                    isNearDeadline &&
+                      "border-2 border-orange-400 bg-orange-50/75 ring-1 ring-orange-300/60 group-hover:border-orange-500",
+                    isExpiredOrFailed &&
+                      "border-l-4 border-l-[#DC6464] border-[#DC6464]/50 bg-[#FEF2F2]/40 group-hover:border-[#DC6464]",
+                    !isNearDeadline &&
+                      !isExpiredOrFailed &&
+                      "group-hover:border-[#2E5D4B]/45",
+                  )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <RfidChip uid={asset.rfid_uid} />
                         <AssetStatusBadge status={asset.status} />
-                        {overdue && (
+                        {isExpiredOrFailed && (
+                          <Badge tone="error">
+                            <AlertTriangle className="h-3 w-3" />
+                            {asset.status === "under_maintenance"
+                              ? "Failed / Down"
+                              : "Expired Deadline"}
+                          </Badge>
+                        )}
+                        {isNearDeadline && (
                           <Badge tone="warning">
                             <AlertTriangle className="h-3 w-3" />
-                            Service Overdue
+                            Near Deadline
                           </Badge>
                         )}
                       </div>
@@ -180,7 +205,13 @@ export function DeviceListPage() {
                       {asset.location}
                     </span>
                     <div className="flex items-center gap-3">
-                      <span className={overdue ? "font-semibold text-[#D99A45]" : ""}>
+                      <span
+                        className={cn(
+                          isExpiredOrFailed && "font-semibold text-[#DC6464]",
+                          isNearDeadline && "font-semibold text-orange-600",
+                          !isExpiredOrFailed && !isNearDeadline && overdue && "font-semibold text-[#D99A45]",
+                        )}
+                      >
                         Due: {formatLocalDate(asset.next_service_due)}
                       </span>
                       <ArrowRight className="h-4 w-4 text-[#2E5D4B] transition-transform group-hover:translate-x-0.5" />

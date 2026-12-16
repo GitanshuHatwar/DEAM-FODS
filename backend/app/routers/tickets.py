@@ -6,17 +6,22 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from pydantic import BaseModel
 
 from app.db import supabase
-from app.deps import UserProfile, get_current_user, require_technician_or_admin
+from app.deps import UserProfile, get_current_user, require_admin, require_technician_or_admin
+from app.services.audit import log_action
 from app.services.gemini import analyze_ticket
-from app.services.priority import compute_effective_priority
+from app.services.priority import compute_aggregate_criticality_score, compute_effective_priority
 from app.services.rfid_utils import normalize_rfid
 from app.services.serializers import serialize_ticket
-from app.services.storage import upload_ticket_image
+from app.services.storage import TICKET_BUCKET, delete_file, upload_ticket_image
 
 router = APIRouter()
 
 
 def _get_effective_priority(ticket: dict) -> float:
+    if ticket.get("priority_override") is not None:
+        return float(ticket["priority_override"])
+    if ticket.get("aggregate_criticality_score") is not None:
+        return float(ticket["aggregate_criticality_score"])
     created_dt = datetime.fromisoformat(ticket["created_at"].replace("Z", "+00:00"))
     return compute_effective_priority(ticket.get("priority_score") or 50, created_dt, ticket.get("priority_override"))
 
@@ -29,6 +34,8 @@ def create_ticket(
     description: str = Form(...),
     occurred_at: str = Form(...),
     workstation: Optional[str] = Form(default=None),
+    work_disturbance: Optional[int] = Form(default=None),
+    hardware_damage: Optional[int] = Form(default=None),
     images: List[UploadFile] = File(default=[]),
     user: UserProfile = Depends(get_current_user),
 ):
@@ -48,9 +55,18 @@ def create_ticket(
         raise HTTPException(409, detail={"error": {"code": "too_many_images", "message": "Maximum 2 images per ticket"}})
 
     ticket_id = str(uuid.uuid4())
-    full_description = f"[Workstation: {workstation.strip()}]\n{description}" if workstation and workstation.strip() else description
+    disturbance = max(1, min(5, work_disturbance)) if work_disturbance is not None else 3
+    damage = max(1, min(3, hardware_damage)) if hardware_damage is not None else 2
+    agg_score = compute_aggregate_criticality_score(disturbance, damage)
+
+    meta_parts = []
+    if workstation and workstation.strip():
+        meta_parts.append(f"[Workstation: {workstation.strip()}]")
+    meta_parts.append(f"[Criticality: disturbance={disturbance}/5, damage={damage}/3, score={int(agg_score)}]")
+    full_description = f"{' '.join(meta_parts)}\n{description}"
+
     now_iso = datetime.now(timezone.utc).isoformat()
-    ticket_data = {
+    base_ticket_data = {
         "id": ticket_id,
         "asset_rfid": rfid,
         "raised_by": user.id,
@@ -59,9 +75,20 @@ def create_ticket(
         "occurred_at": occurred_at,
         "status": "pending_review",
         "ai_status": "pending",
+        "priority_score": agg_score,
         "created_at": now_iso,
     }
-    res = supabase.table("tickets").insert(ticket_data).execute()
+    extended_ticket_data = {
+        **base_ticket_data,
+        "work_disturbance": disturbance,
+        "hardware_damage": damage,
+        "aggregate_criticality_score": agg_score,
+    }
+    try:
+        res = supabase.table("tickets").insert(extended_ticket_data).execute()
+    except Exception:
+        # Fallback if the Supabase tickets table has not yet migrated the new criticality columns
+        res = supabase.table("tickets").insert(base_ticket_data).execute()
     created_row = res.data[0]
 
     supabase.table("ticket_status_history").insert(
@@ -238,3 +265,33 @@ def direct_resolve_ticket(
         ).execute()
 
     return _execute_resolve_rpc(ticket_id, user.id, body)
+
+
+@router.delete("/{ticket_id}", status_code=204)
+def delete_ticket(
+    ticket_id: str,
+    user: UserProfile = Depends(require_admin),
+):
+    """Admin-only: remove a submitted ticket from the ticket log without affecting any other previous logs or details."""
+    res = supabase.table("tickets").select("id,title,asset_rfid").eq("id", ticket_id).limit(1).execute()
+    if not res.data:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Ticket not found"}})
+    ticket = res.data[0]
+
+    # Preserve all previous incident & maintenance logs by detaching ticket_id if linked
+    for table in ("incidents", "maintenance_logs"):
+        try:
+            supabase.table(table).update({"ticket_id": None}).eq("ticket_id", ticket_id).execute()
+        except Exception:
+            pass
+
+    img_res = supabase.table("ticket_images").select("storage_path").eq("ticket_id", ticket_id).execute()
+    for img in img_res.data or []:
+        try:
+            delete_file(TICKET_BUCKET, img["storage_path"])
+        except Exception:
+            pass
+    supabase.table("ticket_images").delete().eq("ticket_id", ticket_id).execute()
+    supabase.table("ticket_status_history").delete().eq("ticket_id", ticket_id).execute()
+    supabase.table("tickets").delete().eq("id", ticket_id).execute()
+    log_action(user, "ticket.deleted", "ticket", ticket_id, {"title": ticket.get("title"), "asset_rfid": ticket.get("asset_rfid")})

@@ -256,7 +256,7 @@ function createSeedState(): MockDbState {
       install_date: "2025-02-05",
       warranty_expiry: "2028-02-05",
       last_service_date: daysFromNowDate(-30),
-      next_service_due: daysFromNowDate(150),
+      next_service_due: daysFromNowDate(4), // near deadline!
       notes: "Workstation display with integrated 90W USB-C dock.",
       specs: {
         Resolution: "3840 × 2160 (4K)",
@@ -380,6 +380,9 @@ function createSeedState(): MockDbState {
       ],
       priority_score: 68,
       priority_override: null,
+      work_disturbance: 4,
+      hardware_damage: 2,
+      aggregate_criticality_score: 76,
       severity: "high",
       triage: {
         mode: "rule_based",
@@ -447,6 +450,9 @@ function createSeedState(): MockDbState {
       ],
       priority_score: 95,
       priority_override: null,
+      work_disturbance: 5,
+      hardware_damage: 3,
+      aggregate_criticality_score: 100,
       severity: "critical",
       triage: {
         mode: "rule_based",
@@ -504,6 +510,9 @@ function createSeedState(): MockDbState {
       ],
       priority_score: 76,
       priority_override: null,
+      work_disturbance: 4,
+      hardware_damage: 2,
+      aggregate_criticality_score: 76,
       severity: "high",
       triage: {
         mode: "rule_based",
@@ -559,6 +568,9 @@ function createSeedState(): MockDbState {
       images: [],
       priority_score: 32,
       priority_override: null,
+      work_disturbance: 2,
+      hardware_damage: 1,
+      aggregate_criticality_score: 38,
       severity: "low",
       triage: {
         mode: "rule_based",
@@ -917,7 +929,7 @@ export type MockApiTransport = {
   archiveAsset: (rfid: string) => Promise<Asset>;
   restoreAsset: (rfid: string) => Promise<Asset>;
   rekeyAsset: (rfid: string, newRfid: string) => Promise<Asset>;
-  deleteAsset: (rfid: string) => Promise<void>;
+  deleteAsset: (rfid: string, force?: boolean) => Promise<void>;
   listTickets: (params?: { status?: string }) => Promise<Ticket[]>;
   getTicket: (id: string) => Promise<Ticket>;
   createTicket: (input: CreateTicketInput) => Promise<Ticket>;
@@ -930,6 +942,7 @@ export type MockApiTransport = {
     id: string,
     input: DirectResolveTicketInput,
   ) => Promise<Ticket>;
+  deleteTicket: (id: string) => Promise<void>;
   getLatestTap: () => Promise<TapPayload | null>;
   adminListUsers: (params?: {
     role?: string;
