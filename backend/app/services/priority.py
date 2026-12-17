@@ -34,5 +34,6 @@ def compute_effective_priority(base_priority: float, created_at: datetime, overr
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=timezone.utc)
     hours_open = (now - created_at).total_seconds() / 3600
-    aging = max(0.0, min(hours_open * 0.1, 10.0))
+    # Minimal aging tie-breaker (+0.01/hr, max +1.0) so high-priority jobs always stay on top
+    aging = max(0.0, min(hours_open * 0.01, 1.0))
     return base_priority + aging

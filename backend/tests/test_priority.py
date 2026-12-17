@@ -57,23 +57,23 @@ class TestEffectivePriority:
         result = compute_effective_priority(80.0, created, override=0.0)
         assert result == pytest.approx(0.0)
 
-    def test_aging_adds_0_1_per_hour(self):
+    def test_aging_adds_0_01_per_hour(self):
         created = datetime.now(timezone.utc) - timedelta(hours=10)
         result = compute_effective_priority(50.0, created, override=None)
-        # aging = 10 * 0.1 = 1.0
-        assert result == pytest.approx(51.0, abs=0.2)
+        # aging = 10 * 0.01 = 0.1
+        assert result == pytest.approx(50.1, abs=0.05)
 
-    def test_aging_capped_at_10(self):
+    def test_aging_capped_at_1(self):
         created = datetime.now(timezone.utc) - timedelta(hours=200)
         result = compute_effective_priority(50.0, created, override=None)
-        # aging capped at 10
-        assert result == pytest.approx(60.0, abs=0.2)
+        # aging capped at 1.0
+        assert result == pytest.approx(51.0, abs=0.05)
 
     def test_no_override_uses_base_plus_aging(self):
         created = datetime.now(timezone.utc) - timedelta(hours=5)
         result = compute_effective_priority(70.0, created, override=None)
-        # 70 + 5*0.1 = 70.5
-        assert result == pytest.approx(70.5, abs=0.2)
+        # 70 + 5*0.01 = 70.05
+        assert result == pytest.approx(70.05, abs=0.05)
 
     def test_naive_datetime_handled(self):
         # Should not raise

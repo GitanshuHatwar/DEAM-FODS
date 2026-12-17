@@ -18,7 +18,7 @@ export function getHoursOpen(createdAt: string, nowMs = Date.now()): number {
 
 /**
  * Computes effective priority matching backend specification:
- * COALESCE(priority_override, LEAST(100, priority_score) + LEAST(10, hours_open * 0.1))
+ * COALESCE(priority_override, LEAST(100, priority_score) + LEAST(1, hours_open * 0.01))
  */
 export function computeEffectivePriority(
   ticket: Pick<Ticket, "priority_score" | "priority_override" | "created_at">,
@@ -28,8 +28,8 @@ export function computeEffectivePriority(
     return Number(ticket.priority_override.toFixed(1));
   }
   const base = Math.min(100, Math.max(0, ticket.priority_score));
-  const agingBonus = Math.min(10, getHoursOpen(ticket.created_at, nowMs) * 0.1);
-  return Number((base + agingBonus).toFixed(1));
+  const agingBonus = Math.min(1, getHoursOpen(ticket.created_at, nowMs) * 0.01);
+  return Number((base + agingBonus).toFixed(2));
 }
 
 /**
@@ -51,7 +51,7 @@ export function computeAggregateCriticalityScore(
  * Respects manual priority_override first, otherwise blends:
  * - User-reported aggregate criticality (work stopped + hardware damage, 70%)
  * - Current AI/asset matrix score (30%)
- * - Time aging bonus (+0.1/hr, capped at +10)
+ * - Minimal time aging tie-breaker (+0.01/hr, capped at +1)
  */
 export function computeDynamicQueueScore(
   ticket: Pick<
@@ -73,8 +73,8 @@ export function computeDynamicQueueScore(
       ? 0.7 * Math.min(100, Math.max(0, ticket.aggregate_criticality_score)) +
         0.3 * matrixScore
       : matrixScore;
-  const agingBonus = Math.min(10, getHoursOpen(ticket.created_at, nowMs) * 0.1);
-  return Number((base + agingBonus).toFixed(1));
+  const agingBonus = Math.min(1, getHoursOpen(ticket.created_at, nowMs) * 0.01);
+  return Number((base + agingBonus).toFixed(2));
 }
 
 export function deriveSeverityFromScore(score: number): TicketSeverity {

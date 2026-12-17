@@ -44,12 +44,12 @@ const makeTicket = (overrides: Partial<Ticket>): Ticket => ({
 describe("Priority Queue & Non-Preemptive Invariant", () => {
   const nowMs = new Date("2026-11-26T12:00:00Z").getTime();
 
-  it("caps aging bonus at +10 points regardless of age", () => {
+  it("caps aging bonus at +1 point regardless of age so high priority jobs stay on top", () => {
     const ancientTicket = makeTicket({
       priority_score: 60,
       created_at: "2026-10-01T00:00:00Z", // > 1000 hours open
     });
-    expect(computeEffectivePriority(ancientTicket, nowMs)).toBe(70);
+    expect(computeEffectivePriority(ancientTicket, nowMs)).toBe(61);
   });
 
   it("gives priority_override strict precedence over computed score and aging", () => {
@@ -117,25 +117,25 @@ describe("Priority Queue & Non-Preemptive Invariant", () => {
     expect(computeAggregateCriticalityScore(5, 3)).toBe(100);
   });
 
-  it("combines aggregate criticality, AI matrix score, and time aging to rank waitingQueue", () => {
+  it("combines aggregate criticality, AI matrix score, and minimal time aging to rank waitingQueue", () => {
     const tLow = makeTicket({
       id: "tkt-low",
       status: "pending_review",
       aggregate_criticality_score: 44,
       priority_score: 90,
-      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.2 aging
+      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.02 aging
     });
     const tHigh = makeTicket({
       id: "tkt-high",
       status: "pending_review",
       aggregate_criticality_score: 80,
       priority_score: 40,
-      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.2 aging
+      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.02 aging
     });
-    // 0.7 * 80 + 0.3 * 40 + 0.2 = 68.2
-    expect(computeDynamicQueueScore(tHigh, nowMs)).toBe(68.2);
-    // 0.7 * 44 + 0.3 * 90 + 0.2 = 58.0
-    expect(computeDynamicQueueScore(tLow, nowMs)).toBe(58);
+    // 0.7 * 80 + 0.3 * 40 + 0.02 = 68.02
+    expect(computeDynamicQueueScore(tHigh, nowMs)).toBe(68.02);
+    // 0.7 * 44 + 0.3 * 90 + 0.02 = 57.82
+    expect(computeDynamicQueueScore(tLow, nowMs)).toBe(57.82);
     const result = partitionAndSortQueue([tLow, tHigh], nowMs);
     expect(result.waitingQueue.map((t) => t.id)).toEqual(["tkt-high", "tkt-low"]);
   });

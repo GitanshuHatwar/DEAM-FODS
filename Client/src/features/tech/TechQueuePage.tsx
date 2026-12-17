@@ -423,7 +423,7 @@ function SequencedQueueTable({
               <th className="px-4 py-3">Seq</th>
               <th className="px-4 py-3">Ticket &amp; Issue</th>
               <th className="px-4 py-3">Equipment</th>
-              <th className="px-4 py-3">Work Stopped &amp; Criticality</th>
+              <th className="px-4 py-3">User Criticality</th>
               <th className="px-4 py-3">AI Matrix</th>
               <th className="px-4 py-3">Time Open</th>
               <th className="px-4 py-3 text-right">Priority Score</th>
@@ -434,8 +434,8 @@ function SequencedQueueTable({
             {tickets.map((ticket, index) => {
               const queueScore = computeDynamicQueueScore(ticket);
               const agingBonus = Math.min(
-                10,
-                getHoursOpen(ticket.created_at) * 0.1,
+                1,
+                getHoursOpen(ticket.created_at) * 0.01,
               );
               const aiMatrix = Number(
                 ticket.triage?.base_score ?? ticket.priority_score ?? 50,
@@ -502,6 +502,20 @@ function SequencedQueueTable({
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-3">
+                    {ticket.aggregate_criticality_score != null ? (
+                      <div className="mb-1 text-xs font-semibold text-[#0F172A]">
+                        User Score:{" "}
+                        {Number(ticket.aggregate_criticality_score).toFixed(0)}
+                        /100
+                      </div>
+                    ) : (
+                      ticket.work_disturbance == null &&
+                      ticket.hardware_damage == null && (
+                        <span className="text-[11px] text-[#6B7280]">
+                          Not specified
+                        </span>
+                      )
+                    )}
                     <div className="flex flex-wrap gap-1">
                       {ticket.work_disturbance != null && (
                         <Badge
@@ -520,13 +534,6 @@ function SequencedQueueTable({
                         </Badge>
                       )}
                     </div>
-                    {ticket.aggregate_criticality_score != null && (
-                      <p className="mt-1 text-[11px] text-[#6B7280]">
-                        Criticality:{" "}
-                        {Number(ticket.aggregate_criticality_score).toFixed(0)}
-                        /100
-                      </p>
-                    )}
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-3 font-mono text-[#0F172A]">
@@ -541,7 +548,9 @@ function SequencedQueueTable({
                       <Clock className="h-3 w-3 text-[#6B7280]" />
                       {formatRelativeAge(ticket.created_at)}
                     </div>
-                    <div className="text-[11px]">+{agingBonus.toFixed(1)} aging</div>
+                    <div className="text-[11px]">
+                      +{agingBonus.toFixed(2)} aging
+                    </div>
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-3 text-right">
