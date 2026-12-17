@@ -1,3 +1,4 @@
+# Provides admin endpoints for user management including listing, creation, editing, deactivation, and password resets.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException

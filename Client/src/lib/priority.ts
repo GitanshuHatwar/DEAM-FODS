@@ -48,26 +48,33 @@ export function computeAggregateCriticalityScore(
 
 /**
  * Computes the score used to dynamically arrange the technician job queue.
- * Respects manual priority_override first, then aggregate_criticality_score,
- * falling back to computeEffectivePriority when aggregate score is absent.
+ * Respects manual priority_override first, otherwise blends:
+ * - User-reported aggregate criticality (work stopped + hardware damage, 70%)
+ * - Current AI/asset matrix score (30%)
+ * - Time aging bonus (+0.1/hr, capped at +10)
  */
 export function computeDynamicQueueScore(
   ticket: Pick<
     Ticket,
     "priority_score" | "priority_override" | "created_at" | "aggregate_criticality_score"
-  >,
+  > & { triage?: Pick<TriageMetadata, "base_score"> },
   nowMs = Date.now(),
 ): number {
   if (ticket.priority_override !== null && ticket.priority_override !== undefined) {
     return Number(ticket.priority_override.toFixed(1));
   }
-  if (
+  const matrixScore = Math.min(
+    100,
+    Math.max(0, ticket.priority_score ?? ticket.triage?.base_score ?? 50),
+  );
+  const base =
     ticket.aggregate_criticality_score !== null &&
     ticket.aggregate_criticality_score !== undefined
-  ) {
-    return Number(ticket.aggregate_criticality_score.toFixed(1));
-  }
-  return computeEffectivePriority(ticket, nowMs);
+      ? 0.7 * Math.min(100, Math.max(0, ticket.aggregate_criticality_score)) +
+        0.3 * matrixScore
+      : matrixScore;
+  const agingBonus = Math.min(10, getHoursOpen(ticket.created_at, nowMs) * 0.1);
+  return Number((base + agingBonus).toFixed(1));
 }
 
 export function deriveSeverityFromScore(score: number): TicketSeverity {

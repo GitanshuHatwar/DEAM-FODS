@@ -1,3 +1,4 @@
+# Records administrative actions into the admin_audit_log table without blocking caller operations on failure.
 from app.db import supabase
 from app.deps import UserProfile
 import logging

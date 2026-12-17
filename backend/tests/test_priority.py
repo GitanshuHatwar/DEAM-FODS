@@ -1,9 +1,11 @@
+# Tests base priority, time-aged effective priority, and aggregate criticality score calculations.
 """Unit tests for priority scoring functions."""
 import pytest
 from datetime import datetime, timezone, timedelta
 from app.services.priority import (
     compute_aggregate_criticality_score,
     compute_base_priority,
+    compute_combined_priority_score,
     compute_effective_priority,
 )
 
@@ -90,3 +92,18 @@ class TestAggregateCriticalityScore:
 
     def test_max_score_is_100(self):
         assert compute_aggregate_criticality_score(5, 3) == pytest.approx(100.0)
+
+    def test_combined_priority_factors_criticality_ai_and_time(self):
+        agg_high = compute_aggregate_criticality_score(5, 3)  # 100
+        agg_low = compute_aggregate_criticality_score(1, 1)  # 24
+        combined_high = compute_combined_priority_score(80.0, agg_high)  # 0.7*100 + 0.3*80 = 94.0
+        combined_low = compute_combined_priority_score(80.0, agg_low)    # 0.7*24 + 0.3*80 = 40.8
+        assert combined_high == pytest.approx(94.0)
+        assert combined_low == pytest.approx(40.8)
+
+        created_new = datetime.now(timezone.utc)
+        created_old = created_new - timedelta(hours=50)
+        # Even with max +10 aging on old low-criticality task, new high-criticality task ranks first
+        eff_new_high = compute_effective_priority(combined_high, created_new, None)
+        eff_old_low = compute_effective_priority(combined_low, created_old, None)
+        assert eff_new_high > eff_old_low

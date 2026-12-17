@@ -1,3 +1,4 @@
+# Provides FastAPI authentication, role-based access dependencies, and scanner key verification.
 import hashlib
 
 from fastapi import Header, HTTPException, Depends

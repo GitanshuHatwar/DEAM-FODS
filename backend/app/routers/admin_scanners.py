@@ -1,3 +1,4 @@
+# Provides admin endpoints to register, update, list, and rotate keys for RFID scanners.
 import hashlib
 import secrets
 import uuid

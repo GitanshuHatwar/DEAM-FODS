@@ -1,3 +1,4 @@
+# Exposes the authenticated user profile endpoint (/me) for the client session.
 from fastapi import APIRouter, Depends
 from app.deps import get_current_user, UserProfile
 

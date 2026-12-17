@@ -1,3 +1,4 @@
+# Manages in-memory SSE subscriber queues and broadcasts live RFID tap events with proxy keepalive heartbeats.
 import asyncio
 import json
 import logging

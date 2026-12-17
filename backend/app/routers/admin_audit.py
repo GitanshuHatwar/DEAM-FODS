@@ -1,3 +1,4 @@
+# Provides admin-only endpoints to query and paginate the system audit log.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query

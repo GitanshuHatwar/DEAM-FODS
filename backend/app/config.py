@@ -1,3 +1,4 @@
+# Loads environment settings for Supabase, Gemini AI, CORS origins, and upload limits.
 from typing import Optional
 
 from pydantic import AliasChoices, Field

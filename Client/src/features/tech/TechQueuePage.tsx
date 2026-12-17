@@ -1,19 +1,37 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
+  Clock,
+  LayoutGrid,
   Pin,
   RefreshCw,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
+  Table2,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { api } from "@/lib/api";
-import { partitionAndSortQueue } from "@/lib/priority";
+import { formatRelativeAge } from "@/lib/date";
+import {
+  computeDynamicQueueScore,
+  getHoursOpen,
+  partitionAndSortQueue,
+} from "@/lib/priority";
 import { queryKeys } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { PriorityDistributionChart } from "@/components/charts/PriorityDistributionChart";
+import {
+  Badge,
+  RfidChip,
+  SeverityBadge,
+  TicketStatusBadge,
+} from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -31,6 +49,7 @@ export function TechQueuePage() {
   const qc = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<"active" | "resolved">("active");
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const [search, setSearch] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Ticket | null>(null);
 
@@ -219,15 +238,46 @@ export function TechQueuePage() {
           </button>
         </div>
 
-        <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#6B7280]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by ticket #, RFID, asset, or user…"
-            className="input-field py-2 pl-10 text-xs"
-          />
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-card">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all",
+                viewMode === "table"
+                  ? "bg-[#E8F3EF] text-[#2E5D4B]"
+                  : "text-[#6B7280] hover:text-[#0F172A]",
+              )}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all",
+                viewMode === "cards"
+                  ? "bg-[#E8F3EF] text-[#2E5D4B]"
+                  : "text-[#6B7280] hover:text-[#0F172A]",
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Cards
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#6B7280]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter by ticket #, RFID, asset, or user…"
+              className="input-field py-2 pl-10 text-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -261,6 +311,12 @@ export function TechQueuePage() {
               <Card variant="warm" padding="md" className="text-center text-xs text-[#6B7280]">
                 No ticket is currently in progress. Tap an asset&apos;s RFID tag to start work on the next ticket.
               </Card>
+            ) : viewMode === "table" ? (
+              <SequencedQueueTable
+                tickets={filteredPinned}
+                pinned
+                onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
+              />
             ) : (
               <div className="space-y-3">
                 {filteredPinned.map((ticket) => (
@@ -282,7 +338,7 @@ export function TechQueuePage() {
                 Tier 2 · Priority Waiting Queue ({filteredWaiting.length})
               </h2>
               <span className="text-xs text-[#6B7280]">
-                Sorted by effective priority score + aging
+                Ranked by criticality, work stopped, AI matrix score &amp; time aging
               </span>
             </div>
 
@@ -291,6 +347,11 @@ export function TechQueuePage() {
                 icon={<CheckCircle2 className="h-6 w-6" />}
                 title="Waiting queue is clear"
                 description="All pending maintenance tickets have been claimed or resolved."
+              />
+            ) : viewMode === "table" ? (
+              <SequencedQueueTable
+                tickets={filteredWaiting}
+                onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
               />
             ) : (
               <div className="space-y-3">
@@ -311,6 +372,11 @@ export function TechQueuePage() {
           icon={<AlertTriangle className="h-6 w-6" />}
           title="No resolved tickets found"
           description="Resolved maintenance tickets appear here after atomic close-out."
+        />
+      ) : viewMode === "table" ? (
+        <SequencedQueueTable
+          tickets={filteredResolved}
+          onDelete={isAdmin ? (t) => setDeleteTarget(t) : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -335,6 +401,189 @@ export function TechQueuePage() {
         confirmLabel="Delete Ticket"
         isLoading={deleteMutation.isPending}
       />
+    </div>
+  );
+}
+
+function SequencedQueueTable({
+  tickets,
+  pinned = false,
+  onDelete,
+}: {
+  tickets: Ticket[];
+  pinned?: boolean;
+  onDelete?: (ticket: Ticket) => void;
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-card">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-[#E5E7EB] text-left text-xs">
+          <thead className="bg-[#F8F6F3] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+            <tr>
+              <th className="px-4 py-3">Seq</th>
+              <th className="px-4 py-3">Ticket &amp; Issue</th>
+              <th className="px-4 py-3">Equipment</th>
+              <th className="px-4 py-3">Work Stopped &amp; Criticality</th>
+              <th className="px-4 py-3">AI Matrix</th>
+              <th className="px-4 py-3">Time Open</th>
+              <th className="px-4 py-3 text-right">Priority Score</th>
+              <th className="px-4 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5E7EB] bg-white">
+            {tickets.map((ticket, index) => {
+              const queueScore = computeDynamicQueueScore(ticket);
+              const agingBonus = Math.min(
+                10,
+                getHoursOpen(ticket.created_at) * 0.1,
+              );
+              const aiMatrix = Number(
+                ticket.triage?.base_score ?? ticket.priority_score ?? 50,
+              );
+
+              return (
+                <tr
+                  key={ticket.id}
+                  className={cn(
+                    "transition-colors hover:bg-[#F8F6F3]/70",
+                    pinned && "bg-[#FFFDF9]",
+                  )}
+                >
+                  <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#0F172A]">
+                    {pinned ? (
+                      <Badge tone="warning">
+                        <Pin className="h-3 w-3" />
+                        Active #{index + 1}
+                      </Badge>
+                    ) : (
+                      <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F8F6F3] px-1.5 text-xs font-bold text-[#0F172A]">
+                        #{index + 1}
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-[#2E5D4B]">
+                        {ticket.ticket_number}
+                      </span>
+                      <TicketStatusBadge status={ticket.status} />
+                      <SeverityBadge severity={ticket.severity} />
+                      {ticket.triage.safety_risk && (
+                        <Badge tone="error">
+                          <AlertTriangle className="h-3 w-3" />
+                          Safety
+                        </Badge>
+                      )}
+                    </div>
+                    <Link
+                      to={`/tech/tickets/${ticket.id}`}
+                      className="mt-1 block font-semibold text-[#0F172A] hover:text-[#2E5D4B]"
+                    >
+                      {ticket.title}
+                    </Link>
+                    <p className="text-[11px] text-[#6B7280]">
+                      Raised by {ticket.raised_by_name}
+                    </p>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div className="font-medium text-[#0F172A]">
+                      {ticket.asset_name}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <RfidChip uid={ticket.asset_rfid} />
+                      {ticket.asset_location && (
+                        <span className="text-[11px] text-[#6B7280]">
+                          {ticket.asset_location}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div className="flex flex-wrap gap-1">
+                      {ticket.work_disturbance != null && (
+                        <Badge
+                          tone={
+                            ticket.work_disturbance >= 4 ? "error" : "neutral"
+                          }
+                        >
+                          Work Stop {ticket.work_disturbance}/5
+                        </Badge>
+                      )}
+                      {ticket.hardware_damage != null && (
+                        <Badge
+                          tone={ticket.hardware_damage === 3 ? "error" : "neutral"}
+                        >
+                          Damage {ticket.hardware_damage}/3
+                        </Badge>
+                      )}
+                    </div>
+                    {ticket.aggregate_criticality_score != null && (
+                      <p className="mt-1 text-[11px] text-[#6B7280]">
+                        Criticality:{" "}
+                        {Number(ticket.aggregate_criticality_score).toFixed(0)}
+                        /100
+                      </p>
+                    )}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[#0F172A]">
+                    <div>{aiMatrix.toFixed(1)}</div>
+                    <div className="text-[11px] font-sans text-[#6B7280]">
+                      {ticket.triage.mode === "gemini" ? "AI Triage" : "Rule-Based"}
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3 text-[#6B7280]">
+                    <div className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
+                      <Clock className="h-3 w-3 text-[#6B7280]" />
+                      {formatRelativeAge(ticket.created_at)}
+                    </div>
+                    <div className="text-[11px]">+{agingBonus.toFixed(1)} aging</div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <span className="font-mono text-base font-bold text-[#0F172A]">
+                      {queueScore.toFixed(1)}
+                    </span>
+                    {ticket.priority_override !== null && (
+                      <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-[#F4ECE1] px-1.5 py-0.5 text-[10px] font-semibold text-[#926018]">
+                        <SlidersHorizontal className="h-2.5 w-2.5" />
+                        Override
+                      </div>
+                    )}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-2">
+                      {onDelete && (
+                        <button
+                          type="button"
+                          title="Delete ticket from log"
+                          aria-label={`Delete ticket ${ticket.ticket_number}`}
+                          onClick={() => onDelete(ticket)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DC6464]/30 bg-white text-[#DC6464] transition-colors hover:bg-[#FEF2F2]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      <Link
+                        to={`/tech/tickets/${ticket.id}`}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8F6F3] px-2.5 font-semibold text-[#2E5D4B] transition-colors hover:bg-[#2E5D4B] hover:text-white"
+                      >
+                        Open
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

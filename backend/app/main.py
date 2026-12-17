@@ -1,3 +1,4 @@
+# Configures the FastAPI application, CORS middleware, exception handlers, health checks, and API routers.
 import asyncio
 import logging
 from contextlib import asynccontextmanager

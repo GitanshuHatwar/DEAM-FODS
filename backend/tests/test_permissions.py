@@ -1,3 +1,4 @@
+# Documents and verifies role-based endpoint permission boundaries for customers, technicians, and admins.
 """
 Permission boundary unit tests (documented contract).
 Full API-level tests require a running server + Supabase; these document expectations.

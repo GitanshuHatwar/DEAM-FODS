@@ -1,3 +1,4 @@
+# Returns the most recent RFID tap event if it occurred within the configured staleness window.
 from datetime import datetime, timezone, timedelta
 from app.db import supabase
 from app.services.events import get_latest_tap

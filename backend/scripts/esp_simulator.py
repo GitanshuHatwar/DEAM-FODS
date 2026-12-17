@@ -1,3 +1,4 @@
+# Simulates an ESP RFID hardware scanner by sending authenticated tap requests to the backend API.
 """
 ESP Simulator — sends tap requests to the backend tap endpoint.
 Cycles through 5 tap modes when run repeatedly.

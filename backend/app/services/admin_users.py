@@ -1,3 +1,4 @@
+# Enforces safety guards for admin user operations such as preventing self-modification, last-admin removal, and deleting users with linked records.
 from fastapi import HTTPException
 from app.db import supabase
 import logging

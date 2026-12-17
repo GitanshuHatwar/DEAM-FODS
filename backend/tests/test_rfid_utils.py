@@ -1,3 +1,4 @@
+# Tests RFID UID normalization across lowercase, colons, dashes, spaces, and empty strings.
 """Unit tests for RFID normalization."""
 import pytest
 from app.services.rfid_utils import normalize_rfid

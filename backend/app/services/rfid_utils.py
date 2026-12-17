@@ -1,3 +1,4 @@
+# Normalizes raw RFID tag strings by stripping separators and converting characters to uppercase.
 import re
 
 def normalize_rfid(raw: str) -> str:

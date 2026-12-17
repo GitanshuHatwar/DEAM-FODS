@@ -1,3 +1,4 @@
+# Runs background Gemini AI triage on new tickets to assess severity, safety risk, probable cause, and base priority.
 import json
 import logging
 from google import genai

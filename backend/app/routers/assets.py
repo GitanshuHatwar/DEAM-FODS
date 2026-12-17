@@ -1,3 +1,4 @@
+# Defines API endpoints for listing, looking up, creating, updating, archiving, and managing asset images.
 from datetime import datetime, timezone
 import uuid
 from typing import Optional

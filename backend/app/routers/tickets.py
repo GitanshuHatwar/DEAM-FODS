@@ -1,3 +1,4 @@
+# Defines API endpoints for raising, listing, prioritizing, updating, and resolving maintenance tickets.
 from datetime import datetime, timezone
 import uuid
 from typing import List, Optional
@@ -9,7 +10,11 @@ from app.db import supabase
 from app.deps import UserProfile, get_current_user, require_admin, require_technician_or_admin
 from app.services.audit import log_action
 from app.services.gemini import analyze_ticket
-from app.services.priority import compute_aggregate_criticality_score, compute_effective_priority
+from app.services.priority import (
+    compute_aggregate_criticality_score,
+    compute_combined_priority_score,
+    compute_effective_priority,
+)
 from app.services.rfid_utils import normalize_rfid
 from app.services.serializers import serialize_ticket
 from app.services.storage import TICKET_BUCKET, delete_file, upload_ticket_image
@@ -20,10 +25,10 @@ router = APIRouter()
 def _get_effective_priority(ticket: dict) -> float:
     if ticket.get("priority_override") is not None:
         return float(ticket["priority_override"])
-    if ticket.get("aggregate_criticality_score") is not None:
-        return float(ticket["aggregate_criticality_score"])
     created_dt = datetime.fromisoformat(ticket["created_at"].replace("Z", "+00:00"))
-    return compute_effective_priority(ticket.get("priority_score") or 50, created_dt, ticket.get("priority_override"))
+    base_matrix = float(ticket.get("priority_score") or 50)
+    combined_base = compute_combined_priority_score(base_matrix, ticket.get("aggregate_criticality_score"))
+    return compute_effective_priority(combined_base, created_dt, ticket.get("priority_override"))
 
 
 @router.post("", status_code=201)

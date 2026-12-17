@@ -1,3 +1,4 @@
+# Tests RFID tap normalization and documents the scanner tap decision priority order.
 """Unit tests for tap decision logic helpers (pure functions)."""
 import pytest
 from app.services.rfid_utils import normalize_rfid

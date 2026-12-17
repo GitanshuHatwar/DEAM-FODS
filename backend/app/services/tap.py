@@ -1,9 +1,10 @@
+# Processes incoming RFID scanner taps, debounces duplicates, updates ticket workflow state, and publishes SSE events.
 import logging
 from datetime import datetime, timedelta, timezone
 
 from app.db import supabase
 from app.services.events import publish_tap
-from app.services.priority import compute_effective_priority
+from app.services.priority import compute_combined_priority_score, compute_effective_priority
 from app.services.rfid_utils import normalize_rfid
 from app.services.serializers import format_ticket_number
 from app.services.storage import ASSET_BUCKET, TICKET_BUCKET, get_signed_url
@@ -52,8 +53,9 @@ def _build_ticket_dict(ticket: dict) -> dict:
     images = _signed_ticket_images(ticket["id"])
     created_dt = datetime.fromisoformat(ticket["created_at"].replace("Z", "+00:00"))
     base_score = float(ticket.get("priority_score") or 50)
+    combined_base = compute_combined_priority_score(base_score, ticket.get("aggregate_criticality_score"))
     effective = round(
-        compute_effective_priority(base_score, created_dt, ticket.get("priority_override")),
+        compute_effective_priority(combined_base, created_dt, ticket.get("priority_override")),
         2,
     )
     raised_by_res = (
@@ -187,7 +189,10 @@ def process_tap(scanner: dict, raw_rfid: str) -> dict:
 
         def eff(t):
             created_dt = datetime.fromisoformat(t["created_at"].replace("Z", "+00:00"))
-            return compute_effective_priority(t.get("priority_score") or 50, created_dt, t.get("priority_override"))
+            combined = compute_combined_priority_score(
+                float(t.get("priority_score") or 50), t.get("aggregate_criticality_score")
+            )
+            return compute_effective_priority(combined, created_dt, t.get("priority_override"))
 
         tickets_list.sort(key=eff, reverse=True)
         top = tickets_list[0]

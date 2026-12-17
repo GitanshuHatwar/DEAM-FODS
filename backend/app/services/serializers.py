@@ -1,8 +1,9 @@
+# Formats asset and ticket database records with signed image URLs and computed fields for API responses.
 """Shared serializers that format DB rows into the exact JSON shapes expected by the React client."""
 import re
 from datetime import datetime, timezone
 from app.db import supabase
-from app.services.priority import compute_effective_priority
+from app.services.priority import compute_combined_priority_score, compute_effective_priority
 from app.services.storage import ASSET_BUCKET, TICKET_BUCKET, get_signed_url
 
 
@@ -89,12 +90,13 @@ def serialize_ticket(
             for r in (img_res.data or [])
         ]
 
-    # Effective priority
+    # Effective priority (combines criticality/work-stopped, AI matrix score, and time aging)
     created_str = ticket.get("created_at") or datetime.now(timezone.utc).isoformat()
     created_dt = datetime.fromisoformat(created_str.replace("Z", "+00:00"))
     base_score = float(ticket.get("priority_score") or 50)
+    combined_base = compute_combined_priority_score(base_score, ticket.get("aggregate_criticality_score"))
     effective_priority = round(
-        compute_effective_priority(base_score, created_dt, ticket.get("priority_override")),
+        compute_effective_priority(combined_base, created_dt, ticket.get("priority_override")),
         2,
     )
 

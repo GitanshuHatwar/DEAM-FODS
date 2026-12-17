@@ -1,3 +1,4 @@
+# Handles RFID scanner tap ingestion, SSE live event streaming, and latest-tap snapshot retrieval.
 from fastapi import APIRouter, Depends, Header
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel

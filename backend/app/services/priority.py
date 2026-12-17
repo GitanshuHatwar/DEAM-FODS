@@ -1,3 +1,4 @@
+# Computes ticket criticality, base priority, and time-aged effective priority scores.
 from datetime import datetime, timezone
 
 def compute_aggregate_criticality_score(work_disturbance: int, hardware_damage: int) -> float:
@@ -14,6 +15,17 @@ def compute_base_priority(ai_score: float, criticality: int, safety_risk: bool) 
     if safety_risk:
         score += 25
     return min(score, 100.0)
+
+def compute_combined_priority_score(
+    base_matrix_score: float, aggregate_criticality_score: float | None
+) -> float:
+    """Blend user-reported criticality/work-stopped score (70%) with AI/asset matrix score (30%)."""
+    matrix = min(100.0, max(0.0, float(base_matrix_score)))
+    if aggregate_criticality_score is None:
+        return round(matrix, 2)
+    agg = min(100.0, max(0.0, float(aggregate_criticality_score)))
+    return round(0.7 * agg + 0.3 * matrix, 2)
+
 
 def compute_effective_priority(base_priority: float, created_at: datetime, override: float | None) -> float:
     if override is not None:

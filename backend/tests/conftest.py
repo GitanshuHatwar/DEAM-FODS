@@ -1,3 +1,4 @@
+# Configures pytest fixtures and loads environment variables from the backend .env file for tests.
 """
 Shared pytest fixtures.
 Tests use a real Supabase test project (integration tests).

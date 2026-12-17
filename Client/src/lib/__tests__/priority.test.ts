@@ -117,20 +117,25 @@ describe("Priority Queue & Non-Preemptive Invariant", () => {
     expect(computeAggregateCriticalityScore(5, 3)).toBe(100);
   });
 
-  it("sorts waitingQueue dynamically by aggregate_criticality_score", () => {
+  it("combines aggregate criticality, AI matrix score, and time aging to rank waitingQueue", () => {
     const tLow = makeTicket({
       id: "tkt-low",
       status: "pending_review",
       aggregate_criticality_score: 44,
       priority_score: 90,
+      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.2 aging
     });
     const tHigh = makeTicket({
       id: "tkt-high",
       status: "pending_review",
       aggregate_criticality_score: 80,
       priority_score: 40,
+      created_at: "2026-11-26T10:00:00Z", // 2h open -> +0.2 aging
     });
-    expect(computeDynamicQueueScore(tHigh, nowMs)).toBe(80);
+    // 0.7 * 80 + 0.3 * 40 + 0.2 = 68.2
+    expect(computeDynamicQueueScore(tHigh, nowMs)).toBe(68.2);
+    // 0.7 * 44 + 0.3 * 90 + 0.2 = 58.0
+    expect(computeDynamicQueueScore(tLow, nowMs)).toBe(58);
     const result = partitionAndSortQueue([tLow, tHigh], nowMs);
     expect(result.waitingQueue.map((t) => t.id)).toEqual(["tkt-high", "tkt-low"]);
   });

@@ -1,3 +1,4 @@
+# Tests deployment configuration, CORS origin parsing, SSE keepalive heartbeats, and Gemini fallback behavior.
 """Unit tests for Render deployment readiness (config, CORS, health, SSE heartbeats, Gemini fallback)."""
 import asyncio
 import importlib

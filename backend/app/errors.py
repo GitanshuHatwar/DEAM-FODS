@@ -1,3 +1,4 @@
+# Defines standardized JSON exception handlers for FastAPI validation and HTTP errors.
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError

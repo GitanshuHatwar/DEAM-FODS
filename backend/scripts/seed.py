@@ -1,3 +1,4 @@
+# Populates Supabase with initial test users, industrial assets, an RFID scanner, and sample historical data.
 """
 Seed script for DEAM backend.
 Creates: 1 admin, 1 technician, 1 customer, 4 assets, 1 scanner, historical data.

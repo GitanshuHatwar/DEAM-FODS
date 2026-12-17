@@ -1,3 +1,4 @@
+# Initializes and exports the shared Supabase client using configured service credentials.
 from supabase import create_client, Client
 from app.config import settings
 

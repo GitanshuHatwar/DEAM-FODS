@@ -1,3 +1,4 @@
+# Validates, uploads, signs URLs for, and deletes ticket and asset images in Supabase Storage.
 import os
 import uuid
 import logging
